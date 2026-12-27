@@ -8177,5 +8177,103 @@ document.addEventListener('click',function(e){
   linear-gradient(180deg,#f5f5f7 0,#fdeef2 150px,#ffe4ec 300px,
     #ffdfe9 calc(100% - 300px),#fff0f4 calc(100% - 150px),#ffffff 100%)}
 </style>
+
+<style>
+/* v28: NO visible line at any section boundary.
+   Cause of the line Sam saw: glow gradients anchored exactly on the
+   boundary (at 0% / 100%) peak at the edge and fade both ways, making
+   a bright ridge; plus the linear gradient slope reversed at the edge
+   (Mach-band line). Fix: every boundary is now a flat colour plateau
+   (identical colour, zero slope on both sides), all glows are centred
+   far enough inside their section to reach zero before the edge, and
+   sections overlap by 1px so no hairline gap can show. Static only. */
+section+section,footer{margin-top:-1px}
+.clarity{background:
+  radial-gradient(620px 420px at 88% 320px,rgba(41,151,255,.26),transparent 65%),
+  radial-gradient(520px 380px at 6% calc(100% - 340px),rgba(100,210,255,.16),transparent 65%),
+  linear-gradient(180deg,#050507 0,#050507 70px,#08080c 55%,#050507 calc(100% - 70px),#050507 100%)}
+.viewer3d{background:
+  radial-gradient(560px 420px at 88% 16%,rgba(41,151,255,.24),transparent 65%),
+  radial-gradient(70% 340px at 14% calc(100% - 560px),rgba(41,151,255,.20),transparent 70%),
+  radial-gradient(70% 340px at 86% calc(100% - 560px),rgba(232,232,237,.20),transparent 70%),
+  linear-gradient(180deg,#050507 0,#050507 70px,#08080c 240px,#0d0d12 calc(100% - 500px),
+    #232329 calc(100% - 400px),#55555c calc(100% - 300px),
+    #a8a8ae calc(100% - 200px),#d9d9de calc(100% - 120px),
+    #f5f5f7 calc(100% - 70px),#f5f5f7 100%)}
+#how{background:
+  radial-gradient(70% 340px at 14% 340px,rgba(41,151,255,.14),transparent 70%),
+  radial-gradient(70% 300px at 86% calc(100% - 340px),rgba(41,151,255,.10),transparent 70%),
+  linear-gradient(180deg,#f5f5f7 0,#f5f5f7 70px,#fbfbfd 320px,
+    #f5f5f7 calc(100% - 240px),#eef4fb calc(100% - 70px),#eef4fb 100%)}
+#collection{background:linear-gradient(180deg,#eef4fb 0,#eef4fb 70px,#c9c1b4 170px,
+    #655a4c 270px,#2e251c 355px,#171310 430px,#171310 calc(100% - 430px),
+    #2e251c calc(100% - 355px),#655a4c calc(100% - 270px),
+    #c9c1b4 calc(100% - 170px),#f5f5f7 calc(100% - 70px),#f5f5f7 100%)}
+#brands{background:linear-gradient(180deg,#f5f5f7 0,#f5f5f7 70px,#c9c9cf 180px,
+    #55555c 285px,#17171c 385px,#050507 480px,#050507 calc(100% - 480px),
+    #17171c calc(100% - 385px),#55555c calc(100% - 285px),
+    #c9c9cf calc(100% - 180px),#f5f5f7 calc(100% - 70px),#f5f5f7 100%)}
+#budget{background:
+  radial-gradient(70% 300px at 14% 320px,rgba(100,210,255,.12),transparent 70%),
+  radial-gradient(70% 300px at 86% calc(100% - 320px),rgba(41,151,255,.12),transparent 70%),
+  linear-gradient(180deg,#f5f5f7 0,#f5f5f7 70px,#eef4fb 45%,
+    #f5f5f7 calc(100% - 70px),#f5f5f7 100%)}
+.personal{background:
+  radial-gradient(75% 300px at 14% 320px,rgba(255,46,126,.13),transparent 70%),
+  radial-gradient(75% 360px at 14% calc(100% - 430px),rgba(255,46,126,.30),transparent 70%),
+  radial-gradient(75% 360px at 86% calc(100% - 430px),rgba(123,47,247,.34),transparent 70%),
+  radial-gradient(620px 420px at 6% 20%,rgba(255,46,126,.14),transparent 65%),
+  linear-gradient(180deg,#f5f5f7 0,#f5f5f7 70px,#f9eef7 190px,#fceef8 290px,#fff1f7 360px,
+    #ffe9f3 calc(100% - 230px),#eec3d8 calc(100% - 185px),
+    #d69cbc calc(100% - 145px),#a87ba0 calc(100% - 112px),
+    #5f4770 calc(100% - 88px),#2c2145 calc(100% - 70px),
+    #1a1433 calc(100% - 55px),#1a1433 100%)}
+.quiz{background:
+  radial-gradient(75% 360px at 14% 470px,rgba(255,46,126,.30),transparent 70%),
+  radial-gradient(75% 360px at 86% 470px,rgba(123,47,247,.34),transparent 70%),
+  radial-gradient(75% 340px at 14% calc(100% - 470px),rgba(0,194,209,.20),transparent 70%),
+  radial-gradient(75% 340px at 86% calc(100% - 470px),rgba(100,210,255,.20),transparent 70%),
+  linear-gradient(180deg,#1a1433 0,#1a1433 75px,#14102b 150px,#0d0b20 235px,
+    #07060f 340px,#050507 440px,#050507 calc(100% - 440px),
+    #17171c calc(100% - 350px),#3c3c44 calc(100% - 260px),
+    #8e8e96 calc(100% - 175px),#d9d9de calc(100% - 115px),
+    #f5f5f7 calc(100% - 75px),#f5f5f7 100%)}
+#services{background:
+  radial-gradient(70% 340px at 14% 340px,rgba(41,151,255,.13),transparent 70%),
+  radial-gradient(70% 300px at 86% calc(100% - 320px),rgba(100,210,255,.10),transparent 70%),
+  linear-gradient(180deg,#f5f5f7 0,#f5f5f7 70px,#fbfbfd 320px,
+    #f5f5f7 calc(100% - 240px),#ffffff calc(100% - 70px),#ffffff 100%)}
+#rx{background:
+  radial-gradient(620px 420px at 88% 18%,rgba(41,151,255,.28),transparent 65%),
+  radial-gradient(520px 380px at 6% 82%,rgba(100,210,255,.16),transparent 65%),
+  linear-gradient(180deg,#ffffff 0,#ffffff 70px,#c9c9cf 180px,#55555c 285px,#17171c 385px,
+    #050507 480px,#050507 calc(100% - 480px),#17171c calc(100% - 385px),
+    #55555c calc(100% - 285px),#c9c9cf calc(100% - 180px),
+    #f5f5f7 calc(100% - 70px),#f5f5f7 100%)}
+#coatings{background:
+  radial-gradient(70% 300px at 14% 320px,rgba(100,210,255,.12),transparent 70%),
+  linear-gradient(180deg,#f5f5f7 0,#f5f5f7 70px,#eef4fb 48%,
+    #f5f5f7 calc(100% - 70px),#f5f5f7 100%)}
+#signs{background:linear-gradient(180deg,#f5f5f7 0,#f5f5f7 70px,#ffffff 55%,
+  #f5f5f7 calc(100% - 70px),#f5f5f7 100%)}
+#faq{background:
+  radial-gradient(70% 340px at 86% 18%,rgba(255,120,160,.20),transparent 70%),
+  radial-gradient(70% 340px at 10% 82%,rgba(255,150,180,.18),transparent 70%),
+  linear-gradient(180deg,#f5f5f7 0,#f5f5f7 70px,#fdeef2 210px,#ffe4ec 350px,
+    #ffdfe9 calc(100% - 340px),#fff0f4 calc(100% - 190px),
+    #ffffff calc(100% - 70px),#ffffff 100%)}
+.visit{background:
+  radial-gradient(70% 340px at 88% 420px,rgba(255,45,85,.28),transparent 70%),
+  radial-gradient(65% 420px at 8% 38%,rgba(255,120,160,.30),transparent 70%),
+  radial-gradient(70% 460px at 92% 72%,rgba(220,20,60,.22),transparent 72%),
+  linear-gradient(180deg,#ffffff 0,#ffffff 70px,#fff5f7 190px,#ffe4ec 360px,#ffd6e3 45%,
+    #ffc2d4 calc(100% - 480px),#f78fb0 calc(100% - 385px),#c94f6d calc(100% - 290px),
+    #6e2438 calc(100% - 195px),#241016 calc(100% - 125px),
+    #0a0a0e calc(100% - 75px),#0a0a0e 100%)}
+footer{background:
+  radial-gradient(70% 340px at 14% 420px,rgba(41,151,255,.20),transparent 70%),
+  radial-gradient(70% 340px at 86% 420px,rgba(232,232,237,.16),transparent 70%),
+  linear-gradient(180deg,#0a0a0e 0,#0a0a0e 75px,#050507 360px,#000000 100%)}
+</style>
 </body>
 </html>
