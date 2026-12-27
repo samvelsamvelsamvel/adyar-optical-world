@@ -8511,5 +8511,59 @@ footer{background:
   window.addEventListener('focus',check);
 })();
 </script>
+
+<!-- v35-scroll-anim: full scroll animation (Sam) -->
+<style>
+#scrollProgress{position:fixed;top:0;left:0;height:3px;width:100%;z-index:9999;pointer-events:none;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#2997ff,#bf5af2,#ff375f)}
+.sa-live{will-change:transform,opacity}
+@media (prefers-reduced-motion:reduce){#scrollProgress{display:none}}
+</style>
+<script>
+(function(){
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var bar=document.createElement('div'); bar.id='scrollProgress'; bar.setAttribute('aria-hidden','true');
+  document.body.appendChild(bar);
+  var sel='.sec-head,.svc,.tier-card,.faq-item,.sign-chip,.hero-stats>div,.brand-detail,.lens-panel,.budget-panel,.clarity-stage,.stage3d-wrap,.spatial,.q-card,.rx-panel,.coat-panel,.signs-panel,.faq-cta';
+  var els=[];
+  document.querySelectorAll(sel).forEach(function(el,i){
+    if(el.closest('#persOptionsBox')) return;
+    els.push({el:el,p:0,dir:(i%2?1:-1),done:false});
+  });
+  var ticking=false, rafId=0;
+  function clamp(v){return v<0?0:v>1?1:v}
+  function frame(){
+    rafId=0;
+    var vh=window.innerHeight||800;
+    var doc=document.documentElement;
+    var max=doc.scrollHeight-vh;
+    var sp=max>0?clamp((window.scrollY||0)/max):0;
+    bar.style.transform='scaleX('+sp+')';
+    var unsettled=false;
+    for(var i=0;i<els.length;i++){
+      var it=els[i], r=it.el.getBoundingClientRect();
+      if(r.bottom<-80||r.top>vh+80){ if(!it.done&&r.bottom<-80){it.p=1;} else continue; }
+      var want=clamp((vh*0.92-r.top)/(vh*0.75));
+      it.p+=(want-it.p)*0.14; /* lerp chase: premium smooth */
+      if(Math.abs(want-it.p)>0.002) unsettled=true; else it.p=want;
+      var p=it.p, e=1-Math.pow(1-p,3);
+      if(p>=0.999){
+        if(!it.done){it.el.style.transform='';it.el.style.opacity='';it.el.classList.remove('sa-live');it.done=true;}
+      }else{
+        it.done=false; it.el.classList.add('sa-live');
+        it.el.style.opacity=(0.12+0.88*e).toFixed(3);
+        it.el.style.transform='translateY('+((1-e)*58).toFixed(1)+'px) rotate('+((1-e)*2.4*it.dir).toFixed(2)+'deg) scale('+(0.955+0.045*e).toFixed(4)+')';
+      }
+    }
+    ticking=false;
+    if(unsettled) request();
+  }
+  function request(){ if(!rafId) rafId=requestAnimationFrame(frame); }
+  window.addEventListener('scroll',request,{passive:true});
+  window.addEventListener('resize',request,{passive:true});
+  window.addEventListener('orientationchange',request,{passive:true});
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) request(); });
+  request();
+})();
+</script>
 </body>
 </html>
