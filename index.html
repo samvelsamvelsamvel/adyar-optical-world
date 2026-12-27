@@ -8516,7 +8516,7 @@ footer{background:
 <style>
 #scrollProgress{position:fixed;top:0;left:0;height:4px;width:100%;z-index:9999;pointer-events:none;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#2997ff,#bf5af2,#ff375f);border-radius:0 4px 4px 0}
 .sa-live{will-change:transform,opacity}
-.cine-live{will-change:transform,opacity,clip-path}
+.cine-live{will-change:transform,opacity}
 @media (prefers-reduced-motion:reduce){#scrollProgress{display:none}}
 /* --- Spatial & 3D + Premium UI (removable with v35 block) --- */
 section>.wrap,.hero-grid{position:relative;z-index:1}
@@ -8717,8 +8717,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
         }
       }else{
         ci.done=false; ci.el.classList.add('cine-live');
-        var insY=((1-ce)*96).toFixed(1), insX=((1-ce)*30).toFixed(1);
-        ci.el.style.clipPath='inset('+insY+'px '+insX+'px '+insY+'px '+insX+'px round '+((1-ce)*34).toFixed(1)+'px)';
+        /* v36: no clip-path frame - its straight inset edge read as a border line at section seams */
         ci.el.style.opacity=((0.18+0.82*ce)*(1-exit*0.38)).toFixed(3);
         ci.el.style.transform='perspective(1200px) translateY('+(((1-ce)*84)+(centre*-18)-(exit*46)).toFixed(1)+'px) rotateX('+((1-ce)*4.5).toFixed(2)+'deg) scale('+(0.952+0.048*ce-exit*0.028).toFixed(4)+')';
       }
@@ -8830,5 +8829,56 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
   setTimeout(function(){measure();request();},900);
 })();
 </script>
+
+<style>
+/* v36: border-line root fix. Sam's screenshot (Vision Check dark ->
+   white Services, straight edge) was NOT the section gradient: that
+   already melted to light. Two layers painted a hard edge over it:
+   1) .sa-mesh (premium mesh) is inset:-12% and clipped by the
+      section's overflow:hidden, so its blue/purple glow was cut
+      straight at the boundary. Now masked to fade out before every
+      edge, so nothing coloured ever reaches a seam.
+   2) cinematic clip-path inset on section .wrap drew a straight
+      frame edge while scrolling (removed in the v35 script:
+      scale/rotate/translate/opacity kept, clip gone).
+   Plus every dark<->light melt is now a long smoothstep (slope eases
+   to zero at both ends, no kink/Mach line, no plateau band), with a
+   subtle tint continuation in the neighbouring light section so the
+   colour journey crosses the seam instead of stopping at it.
+   Static gradients/masks only, no added lag. */
+.sa-mesh{
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,.25) 90px,#000 240px,#000 calc(100% - 240px),rgba(0,0,0,.25) calc(100% - 90px),transparent 100%),linear-gradient(90deg,transparent 0,#000 140px,#000 calc(100% - 140px),transparent 100%);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,.25) 90px,#000 240px,#000 calc(100% - 240px),rgba(0,0,0,.25) calc(100% - 90px),transparent 100%),linear-gradient(90deg,transparent 0,#000 140px,#000 calc(100% - 140px),transparent 100%);
+  mask-composite:intersect}
+.hero::after{bottom:24px}
+.viewer3d{background:
+  radial-gradient(560px 420px at 88% 16%,rgba(41,151,255,.24),transparent 65%),
+  radial-gradient(70% 340px at 14% calc(100% - 760px),rgba(41,151,255,.18),transparent 70%),
+  radial-gradient(70% 340px at 86% calc(100% - 760px),rgba(232,232,237,.16),transparent 70%),
+  linear-gradient(180deg,#050507 0,#050507 calc(100% - 680px),#0c0c0e calc(100% - 612px),#1e1e20 calc(100% - 544px),#39393b calc(100% - 476px),#59595b calc(100% - 408px),#7d7d7f calc(100% - 340px),#a1a1a3 calc(100% - 272px),#c1c1c3 calc(100% - 204px),#dcdcde calc(100% - 136px),#eeeef0 calc(100% - 68px),#f5f5f7 100%)}
+#how{background:
+  radial-gradient(70% 340px at 14% 380px,rgba(41,151,255,.12),transparent 70%),
+  linear-gradient(180deg,#f5f5f7 0px,#f5f5f7 38px,#f6f6f8 76px,#f6f6f8 114px,#f7f7f9 152px,#f8f8fa 190px,#f9f9fb 228px,#fafafc 266px,#fafafc 304px,#fbfbfd 342px,#fbfbfd 380px,#fbfbfd 46%,#f5f5f7 calc(100% - 360px),#f5f5f7 calc(100% - 324px),#f4f5f7 calc(100% - 288px),#f3f5f8 calc(100% - 252px),#f3f5f8 calc(100% - 216px),#f2f4f9 calc(100% - 180px),#f0f4fa calc(100% - 144px),#f0f4fa calc(100% - 108px),#eff4fb calc(100% - 72px),#eef4fb calc(100% - 36px),#eef4fb 100%)}
+#collection{background:linear-gradient(180deg,#eef4fb 0.0%,#e8eef4 2.6%,#d8dde3 5.2%,#c0c3c8 7.8%,#a2a5a8 10.4%,#828486 13.0%,#636263 15.6%,#454443 18.2%,#2d2a28 20.8%,#1d1917 23.4%,#171310 26.0%,#1d1916 69.4%,#2e2b28 72.8%,#474442 76.2%,#656361 79.6%,#868484 83.0%,#a7a5a6 86.4%,#c5c4c5 89.8%,#dedddf 93.2%,#efeff1 96.6%,#f5f5f7 100.0%)}
+#collection::before,#collection::after{
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,.06) 70px,rgba(0,0,0,.28) 150px,rgba(0,0,0,.62) 260px,rgba(0,0,0,.9) 400px,#000 520px,#000 calc(100% - 520px),rgba(0,0,0,.9) calc(100% - 400px),rgba(0,0,0,.62) calc(100% - 260px),rgba(0,0,0,.28) calc(100% - 150px),rgba(0,0,0,.06) calc(100% - 70px),transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,.06) 70px,rgba(0,0,0,.28) 150px,rgba(0,0,0,.62) 260px,rgba(0,0,0,.9) 400px,#000 520px,#000 calc(100% - 520px),rgba(0,0,0,.9) calc(100% - 400px),rgba(0,0,0,.62) calc(100% - 260px),rgba(0,0,0,.28) calc(100% - 150px),rgba(0,0,0,.06) calc(100% - 70px),transparent 100%)}
+#brands{background:linear-gradient(180deg,#f5f5f7 0.0%,#eeeef0 3.0%,#dcdcde 6.0%,#c1c1c3 9.0%,#a1a1a3 12.0%,#7d7d7f 15.0%,#59595b 18.0%,#39393b 21.0%,#1e1e20 24.0%,#0c0c0e 27.0%,#050507 30.0%,#0c0c0e 65.8%,#1e1e20 69.6%,#39393b 73.4%,#59595b 77.2%,#7d7d7f 81.0%,#a1a1a3 84.8%,#c1c1c3 88.6%,#dcdcde 92.4%,#eeeef0 96.2%,#f5f5f7 100.0%)}
+.quiz{background:
+  radial-gradient(75% 380px at 14% 560px,rgba(255,46,126,.16),transparent 70%),
+  radial-gradient(75% 380px at 86% 560px,rgba(123,47,247,.20),transparent 70%),
+  radial-gradient(75% 360px at 50% 720px,rgba(41,151,255,.14),transparent 70%),
+  linear-gradient(180deg,#5b4a84 0,#4e4380 4%,#423d7d 8%,#343873 13%,#262e63 19%,#171e47 26%,#0d1230 33%,#070a1c 42%,#050507 51%,#0c0c0e 65.8%,#1e1e20 69.6%,#39393b 73.4%,#59595b 77.2%,#7d7d7f 81.0%,#a1a1a3 84.8%,#c1c1c3 88.6%,#dcdcde 92.4%,#eeeef0 96.2%,#f5f5f7 100.0%)}
+#services{background:
+  radial-gradient(70% 340px at 14% 420px,rgba(41,151,255,.12),transparent 70%),
+  linear-gradient(180deg,#f5f5f7 0px,#f5f5f7 42px,#f6f6f8 84px,#f6f6f8 126px,#f7f7f9 168px,#f8f8fa 210px,#f9f9fb 252px,#fafafc 294px,#fafafc 336px,#fbfbfd 378px,#fbfbfd 420px,#fbfbfd 48%,#f5f5f7 calc(100% - 360px),#f5f5f7 calc(100% - 324px),#f6f6f8 calc(100% - 288px),#f7f7f9 calc(100% - 252px),#f9f9fa calc(100% - 216px),#fafafb calc(100% - 180px),#fbfbfc calc(100% - 144px),#fdfdfd calc(100% - 108px),#fefefe calc(100% - 72px),#ffffff calc(100% - 36px),#ffffff 100%)}
+#rx{background:
+  radial-gradient(620px 420px at 88% 18%,rgba(41,151,255,.24),transparent 65%),
+  linear-gradient(180deg,#ffffff 0.0%,#f8f8f8 3.4%,#e5e5e5 6.8%,#c9c9c9 10.2%,#a7a7a8 13.6%,#828283 17.0%,#5d5d5e 20.4%,#3b3b3d 23.8%,#1f1f21 27.2%,#0c0c0e 30.6%,#050507 34.0%,#0c0c0e 62.2%,#1e1e20 66.4%,#39393b 70.6%,#59595b 74.8%,#7d7d7f 79.0%,#a1a1a3 83.2%,#c1c1c3 87.4%,#dcdcde 91.6%,#eeeef0 95.8%,#f5f5f7 100.0%)}
+#coatings{background:
+  radial-gradient(70% 300px at 14% 380px,rgba(100,210,255,.10),transparent 70%),
+  linear-gradient(180deg,#f5f5f7 0px,#f5f5f7 42px,#f4f5f7 84px,#f3f5f8 126px,#f3f5f8 168px,#f2f4f9 210px,#f0f4fa 252px,#f0f4fa 294px,#eff4fb 336px,#eef4fb 378px,#eef4fb 420px,#eef4fb 50%,#f5f5f7 100%)}
+</style>
 </body>
 </html>
