@@ -8462,5 +8462,54 @@ footer{background:
   paint();
 })();
 </script>
+<script>
+/* v34: self-update. In-app webviews keep the old page alive in
+   memory when Sam switches back from chat, so a fresh deploy
+   never reaches him ("remains same") even with no-cache headers.
+   Remember the page ETag at load; when the page becomes visible
+   again (or is restored from bfcache), HEAD-check the ETag and
+   reload once if a newer version is live. Skips reload while
+   the visitor has typed something, so bookings are not lost. */
+(function(){
+  var seen=null,checking=false;
+  function etag(){
+    return fetch(location.pathname,{method:'HEAD',cache:'no-store'})
+      .then(function(r){return r.headers.get('etag');})
+      .catch(function(){return null;});
+  }
+  function typed(){
+    var els=document.querySelectorAll('input,textarea');
+    for(var i=0;i<els.length;i++){
+      var e=els[i];
+      if((e.type==='text'||e.type==='date'||e.tagName==='TEXTAREA')&&e.value)return true;
+    }
+    return false;
+  }
+  function check(){
+    if(checking||document.hidden)return;
+    checking=true;
+    etag().then(function(tag){
+      checking=false;
+      if(!tag)return;
+      if(seen===null){seen=tag;return;}
+      if(tag===seen||typed())return;
+      try{
+        if(sessionStorage.getItem('aow-reloaded')===tag)return;
+        sessionStorage.setItem('aow-reloaded',tag);
+      }catch(e){}
+      var v=tag.replace(/[^a-zA-Z0-9]/g,'').slice(0,12);
+      location.replace(location.pathname+'?v='+v+location.hash);
+    });
+  }
+  etag().then(function(tag){seen=tag;});
+  document.addEventListener('visibilitychange',function(){
+    if(!document.hidden)check();
+  });
+  window.addEventListener('pageshow',function(e){
+    if(e.persisted)check();
+  });
+  window.addEventListener('focus',check);
+})();
+</script>
 </body>
 </html>
