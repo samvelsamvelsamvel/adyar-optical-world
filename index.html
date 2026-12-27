@@ -8117,5 +8117,61 @@ document.addEventListener('click',function(e){
     .personal::before,.q-card::before,.lens-panel::before){
     animation-play-state:paused}
 </style>
+
+<style>
+/* v27: colours MIX everywhere — no separated blocks, no hard lines.
+   Every section edge shares the exact colour of its neighbour and
+   each change melts over a long soft gradient. Static gradients
+   only (no blur / animated repaint), so no added lag. */
+/* Personalised Styles: pink dusk melts into Vision Check navy */
+.personal{padding-bottom:120px;background:
+  radial-gradient(75% 300px at 14% 0%,rgba(255,46,126,.13),transparent 70%),
+  radial-gradient(75% 420px at 14% 100%,rgba(255,46,126,.30),transparent 70%),
+  radial-gradient(75% 420px at 86% 100%,rgba(123,47,247,.34),transparent 70%),
+  radial-gradient(620px 420px at 6% 20%,rgba(255,46,126,.14),transparent 65%),
+  linear-gradient(180deg,#f5f5f7 0,#f9eef7 150px,#fceef8 260px,#fff1f7 340px,
+    #ffe9f3 calc(100% - 380px),#f7cddd calc(100% - 300px),
+    #e3a9c4 calc(100% - 230px),#b57d9e calc(100% - 170px),
+    #75587c calc(100% - 120px),#3d3358 calc(100% - 70px),
+    #1d2140 calc(100% - 30px),#141a33 100%)}
+/* Vision Check: arrives from that same navy, melts to night,
+   then melts out to light for Services */
+.quiz{background:
+  radial-gradient(75% 420px at 14% 0%,rgba(255,46,126,.30),transparent 70%),
+  radial-gradient(75% 420px at 86% 0%,rgba(123,47,247,.34),transparent 70%),
+  radial-gradient(75% 380px at 14% 100%,rgba(0,194,209,.20),transparent 70%),
+  radial-gradient(75% 380px at 86% 100%,rgba(100,210,255,.20),transparent 70%),
+  linear-gradient(180deg,#141a33 0,#10182e 100px,#0b1226 200px,
+    #080d1c 300px,#050507 430px,#050507 calc(100% - 430px),
+    #17171c calc(100% - 330px),#3c3c44 calc(100% - 240px),
+    #8e8e96 calc(100% - 150px),#d9d9de calc(100% - 70px),#f5f5f7 100%)}
+/* 3D viewer melts out to light over a longer run */
+.viewer3d{background:
+  radial-gradient(70% 340px at 14% 100%,rgba(41,151,255,.20),transparent 70%),
+  radial-gradient(70% 340px at 86% 100%,rgba(232,232,237,.20),transparent 70%),
+  radial-gradient(560px 420px at 88% 16%,rgba(41,151,255,.24),transparent 65%),
+  linear-gradient(180deg,#050507 0,#08080c 240px,#0d0d12 calc(100% - 430px),
+    #232329 calc(100% - 330px),#55555c calc(100% - 240px),
+    #a8a8ae calc(100% - 150px),#d9d9de calc(100% - 70px),#f5f5f7 100%)}
+/* Power Glasses: longer melt in and out of the dark */
+#collection{background:linear-gradient(180deg,#eef4fb 0,#c9c1b4 100px,
+    #655a4c 200px,#2e251c 285px,#171310 360px,#171310 calc(100% - 360px),
+    #2e251c calc(100% - 285px),#655a4c calc(100% - 200px),
+    #c9c1b4 calc(100% - 100px),#f5f5f7 100%)}
+/* Brands + Prescription: longer melt in and out of the dark */
+#brands{background:linear-gradient(180deg,#f5f5f7 0,#c9c9cf 110px,
+    #55555c 215px,#17171c 315px,#050507 410px,#050507 calc(100% - 410px),
+    #17171c calc(100% - 315px),#55555c calc(100% - 215px),
+    #c9c9cf calc(100% - 110px),#f5f5f7 100%)}
+
+#rx{background:
+  radial-gradient(620px 420px at 88% 18%,rgba(41,151,255,.28),transparent 65%),
+  radial-gradient(520px 380px at 6% 82%,rgba(100,210,255,.16),transparent 65%),
+  linear-gradient(180deg,#ffffff 0,#c9c9cf 110px,#55555c 215px,#17171c 315px,
+    #050507 410px,#050507 calc(100% - 410px),#17171c calc(100% - 315px),
+    #55555c calc(100% - 215px),#c9c9cf calc(100% - 110px),#f5f5f7 100%)}
+/* FAQ edges match Signs above and Visit below exactly */
+#faq{background:linear-gradient(180deg,#f5f5f7 0,#fbfbfd 260px,#ffffff 100%)}
+</style>
 </body>
 </html>
