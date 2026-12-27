@@ -6743,7 +6743,7 @@ function startViewer() {
         glowRaf = requestAnimationFrame(glowLoop);
       } else glowRaf = 0;
     }
-    document.addEventListener('pointermove', function (e) {
+    document.addEventListener('pointermove', function (e) { if(e.pointerType==='touch') return; /* v40 */
       tx = e.clientX; ty = e.clientY;
       if (gx < -900) { gx = tx; gy = ty; }
       if (!glowRaf) glowRaf = requestAnimationFrame(glowLoop);
@@ -6891,7 +6891,7 @@ function startViewer() {
       tgt = { rx: 0, ry: 0, lift: 0, scale: 1 };
       kick();
     }
-    document.addEventListener('pointermove', function (e) {
+    document.addEventListener('pointermove', function (e) { if(e.pointerType==='touch') return; /* v40 */
       if (document.body.classList.contains('is-scrolling')) { release(); return; } /* v39 */
       var el = e.target.closest ? e.target.closest(SEL) : null;
       if (!el) { release(); return; }
@@ -7008,7 +7008,7 @@ function startViewer() {
         ringRaf = requestAnimationFrame(ringLoop);
       } else ringRaf = 0;
     }
-    document.addEventListener('pointermove', function (e) {
+    document.addEventListener('pointermove', function (e) { if(e.pointerType==='touch') return; /* v40 */
       mx = e.clientX; my = e.clientY;
       if (!seen) { seen = true; rx = mx; ry = my;
         dot.classList.remove('hide'); ring.classList.remove('hide'); }
@@ -8010,7 +8010,7 @@ function startViewer() {
       tgt = { x: 0, y: 0 };
       magKick();
     }
-    document.addEventListener('pointermove', function (e) {
+    document.addEventListener('pointermove', function (e) { if(e.pointerType==='touch') return; /* v40 */
       if (document.body.classList.contains('is-scrolling')) { magRelease(); return; } /* v39 */
       var el = e.target.closest ? e.target.closest(SEL) : null;
       if (el && el.closest('.drawer,.wa-panel,.lightbox')) el = null;
@@ -8576,6 +8576,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
 <script>
 (function(){
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var MOBILE=window.matchMedia('(max-width:760px)').matches; /* v40 mobile smooth */
   /* v37: reuse the existing progress bar (older script owns/writes it);
      creating a second #scrollProgress meant two bars writing per frame */
   var bar=document.getElementById('scrollProgress'), ownBar=false;
@@ -8601,6 +8602,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
   ];
   var els=[], seen=[];
   groups.forEach(function(g){
+    if(MOBILE&&['.brand-tile','.sign-chip','.clarity-chip','.hero-stats>div'].indexOf(g[0])>-1) return; /* v40 */
     document.querySelectorAll(g[0]).forEach(function(el,i){
       if(el.closest('#persOptionsBox')||el.closest('#persStage')) return;
       if(seen.indexOf(el)>-1) return; seen.push(el);
@@ -8613,7 +8615,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
          data-parallax uses the separate translate property) ---- */
   var depth=[];
   document.querySelectorAll('.spatial-frame').forEach(function(el,i){
-    depth.push({el:el,amt:[58,-40,48,-64][i%4],rot:[2.6,-2.2,2,-2.8][i%4],sc:[1.03,.965,1.015,.95][i%4],tx:0,ty:0,ctx:0,cty:0,top:0,h:0,cur:0});
+    depth.push({el:el,amt:[58,-40,48,-64][i%4]*(MOBILE?0.5:1),rot:[2.6,-2.2,2,-2.8][i%4],sc:[1.03,.965,1.015,.95][i%4],tx:0,ty:0,ctx:0,cty:0,top:0,h:0,cur:0});
   });
   /* v39: ghost words stay static - scaling huge outlined text
      repainted it every scroll frame for a barely-visible effect */
@@ -8627,7 +8629,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
      scale/rotateX/translate enter, gentle parallax, exit depth.
      #personalised excluded: sticky 3D preview + snap box untouched. */
   var cine=[];
-  document.querySelectorAll('section:not(#personalised) > .wrap').forEach(function(el){
+  if(!MOBILE) document.querySelectorAll('section:not(#personalised) > .wrap').forEach(function(el){ /* v40 */
     cine.push({el:el,cur:0,top:0,h:0,done:false});
   });
   var heads=[];
@@ -8656,12 +8658,17 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
     if(Math.abs(hp-heroP)>0.002) unsettled=true; else heroP=hp;
     if(Math.abs(heroP-(frame._hp===undefined?-1:frame._hp))>0.0005){
       frame._hp=heroP;
-      if(heroGrid){
-        heroGrid.style.transform='translateY('+(-heroP*90).toFixed(1)+'px) scale('+(1-heroP*0.06).toFixed(4)+')';
-        heroGrid.style.opacity=(1-heroP*0.55).toFixed(3);
-      }
-      if(heroImg){
-        heroImg.style.transform='perspective(1100px) rotateY('+(heroP*16).toFixed(2)+'deg) rotate('+(heroP*3).toFixed(2)+'deg) translateY('+(heroP*60).toFixed(1)+'px) scale('+(1-heroP*0.08).toFixed(4)+')';
+      if(MOBILE){ /* v40: translate only - rotating/fading the whole hero grid + photo forced a full-screen composite per scroll frame on phones */
+        if(heroGrid) heroGrid.style.transform='translateY('+(-heroP*36).toFixed(1)+'px)';
+        if(heroImg) heroImg.style.transform='translateY('+(heroP*24).toFixed(1)+'px) scale('+(1-heroP*0.03).toFixed(4)+')';
+      }else{
+        if(heroGrid){
+          heroGrid.style.transform='translateY('+(-heroP*90).toFixed(1)+'px) scale('+(1-heroP*0.06).toFixed(4)+')';
+          heroGrid.style.opacity=(1-heroP*0.55).toFixed(3);
+        }
+        if(heroImg){
+          heroImg.style.transform='perspective(1100px) rotateY('+(heroP*16).toFixed(2)+'deg) rotate('+(heroP*3).toFixed(2)+'deg) translateY('+(heroP*60).toFixed(1)+'px) scale('+(1-heroP*0.08).toFixed(4)+')';
+        }
       }
     }
     /* marquee leans with scroll speed, settles flat */
@@ -8679,7 +8686,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
       var raw=clamp((vh*0.94-top)/(vh*0.72));
       var stag=it.idx*it.step;
       var want=clamp((raw-stag)/Math.max(0.2,1-stag));
-      it.p+=(want-it.p)*0.34; /* v39 snappier settle */
+      it.p+=(want-it.p)*(MOBILE?0.45:0.34); /* v39/v40 snappier settle, fewer trailing frames on phone */
       if(Math.abs(want-it.p)>0.002) unsettled=true; else it.p=want;
       if(Math.abs(it.p-(it.applied===undefined?-1:it.applied))<0.0008) continue;
       it.applied=it.p;
@@ -8689,7 +8696,9 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
       }else{
         it.done=false; it.el.classList.add('sa-live');
         if(!it.noFade) it.el.style.opacity=(0.08+0.92*e).toFixed(3);
-        it.el.style.transform='perspective(900px) translateY('+((1-e)*72*it.k).toFixed(1)+'px) translateX('+((1-e)*26*it.dir*it.k).toFixed(1)+'px) rotateY('+((1-e)*13*it.dir).toFixed(2)+'deg) rotate('+((1-e)*2.6*it.dir).toFixed(2)+'deg) scale('+(0.94+0.06*e).toFixed(4)+')';
+        it.el.style.transform=MOBILE
+          ? 'translateY('+((1-e)*44*it.k).toFixed(1)+'px) scale('+(0.965+0.035*e).toFixed(4)+')' /* v40: no perspective/rotateY repaint on phone */
+          : 'perspective(900px) translateY('+((1-e)*72*it.k).toFixed(1)+'px) translateX('+((1-e)*26*it.dir*it.k).toFixed(1)+'px) rotateY('+((1-e)*13*it.dir).toFixed(2)+'deg) rotate('+((1-e)*2.6*it.dir).toFixed(2)+'deg) scale('+(0.94+0.06*e).toFixed(4)+')';
       }
     }
 
@@ -8759,8 +8768,9 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
     if(unsettled) request();
   }
   function request(){ if(!rafId) rafId=requestAnimationFrame(frame); }
-  var rzT=0;
-  function onResize(){ clearTimeout(rzT); rzT=setTimeout(function(){measure();request();},120); }
+  var rzT=0, rzW=window.innerWidth;
+  function onResize(){ if(window.innerWidth===rzW) return; /* v40: toolbar show/hide is height-only; re-measuring then thrashes layout mid-scroll */
+    rzW=window.innerWidth; clearTimeout(rzT); rzT=setTimeout(function(){measure();request();},120); }
   window.addEventListener('scroll',request,{passive:true});
   window.addEventListener('resize',onResize,{passive:true});
   window.addEventListener('orientationchange',onResize,{passive:true});
@@ -9027,6 +9037,31 @@ body.is-scrolling nav{background:rgba(11,11,20,.94)}
       shadows repaint per frame under transform); full shadow
       returns the moment they settle. */
 .sa-live{box-shadow:0 12px 28px rgba(0,0,0,.20)!important}
+</style>
+<!-- v40-mobile-smooth: phone-only performance (Sam: make smooth in mobile also).
+     Desktop untouched. Look at rest kept; only per-frame cost cut. -->
+<style>
+@media (max-width:760px){
+  /* fixed full-viewport grain + mouse-only glow layers: pure composite cost on touch */
+  body::after{display:none!important}
+  .cursor-glow,.cursor-dot,.cursor-ring,.cursor-spark,.p-cursor-orb{display:none!important}
+  /* nav: solid glass always on phone (gradient already near-opaque);
+     backdrop blur over scrolling content is the classic mobile jank */
+  nav{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+      background:linear-gradient(180deg,rgba(22,15,46,.96),rgba(13,9,30,.94))!important}
+  /* decorative layers raster less area */
+  .sa-mesh{inset:0!important}
+  .sa-blob{width:84px!important;height:84px!important}
+  .sa-ring{width:110px!important;height:110px!important}
+  .bg-gog{max-width:36vw}
+  .aurora{filter:none!important;mix-blend-mode:normal!important}
+  /* big soft shadows repaint under every scrub transform; tighter on phone */
+  .sf-in{box-shadow:inset 0 1.5px 1px rgba(255,255,255,.9),inset 0 -10px 18px rgba(70,20,160,.20),0 16px 30px rgba(0,0,0,.42)!important}
+  .sa-glass{box-shadow:inset 0 1.5px 1px rgba(255,255,255,.95),inset 0 -8px 16px rgba(90,140,220,.12),0 10px 22px rgba(30,50,110,.12)!important}
+  .sa-live{box-shadow:0 8px 18px rgba(0,0,0,.18)!important}
+  /* no permanent will-change layers on phone */
+  #collection .card,.shelf-grid figure,.hero-grid{will-change:auto!important}
+}
 </style>
 </body>
 </html>
