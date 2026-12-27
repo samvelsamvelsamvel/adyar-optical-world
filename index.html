@@ -3899,6 +3899,22 @@
     .wa-fab{font-size:.84rem;padding:11px 12px 11px 10px}
     .tray-fab{font-size:.84rem;padding:12px 13px}
   }
+
+  /* v32: options box SMALL like the 3D preview box (Sam video:
+     box was long, options flowed down the page). One shared
+     height variable drives BOTH #persStage and the options
+     box, hard-constrained with !important + max-height, so
+     content can never expand the box and scrolling inside
+     moves only the options up. CSS guarantees it, no JS. */
+  :root{--pers-h:clamp(320px,44svh,440px)}
+  @media(max-width:880px){:root{--pers-h:320px}}
+  @media(max-width:560px){:root{--pers-h:280px}}
+  #persStage{height:var(--pers-h)!important;min-height:var(--pers-h)!important;
+    max-height:var(--pers-h)!important}
+  #persOptionsBox{height:var(--pers-h)!important;min-height:var(--pers-h)!important;
+    max-height:var(--pers-h)!important;overflow-y:auto!important;
+    overflow-x:hidden!important;overscroll-behavior:contain!important;
+    align-self:start;flex:none;min-width:0}
 </style>
 <style id="visit-pink-red">
 .visit{background:
@@ -4333,7 +4349,7 @@
        </div>
       </div>
 
-      <div class="p-options-box" id="persOptionsBox" role="region" aria-label="Personalising options — scroll inside this box" tabindex="0">
+      <div class="p-options-box" id="persOptionsBox" style="height:280px;max-height:280px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain" role="region" aria-label="Personalising options — scroll inside this box" tabindex="0">
         <div class="p-options-head"><b>Choose your options</b><span>Scroll inside this box ↓</span></div>
       <div class="p-controls">
 <div class="p-group"><span class="p-label"><b>1</b> Your face shape <small>— we suggest the frame</small></span><div class="p-opts" data-p-group="face"><button type="button" class="p-opt" data-p-val="Round">Round</button><button type="button" class="p-opt" data-p-val="Square">Square</button><button type="button" class="p-opt on" data-p-val="Oval">Oval</button><button type="button" class="p-opt" data-p-val="Heart">Heart</button><button type="button" class="p-opt" data-p-val="Diamond">Diamond</button><button type="button" class="p-opt" data-p-val="Oblong">Oblong</button></div></div>
@@ -8416,22 +8432,5 @@ footer{background:
 }
 @media(prefers-reduced-motion:reduce){.p-options-head span{animation:none}}
 </style>
-<script>
-/* v31: keep options box exactly the same height as the Live 3D
-   Preview stage (Sam: same size, small box, scroll inside). */
-(function(){
-  var stage=document.getElementById('persStage');
-  var box=document.getElementById('persOptionsBox');
-  if(!stage||!box)return;
-  function sync(){
-    var h=stage.getBoundingClientRect().height;
-    if(h>0)box.style.height=h+'px';
-  }
-  sync();
-  window.addEventListener('resize',sync,{passive:true});
-  window.addEventListener('orientationchange',sync,{passive:true});
-  if(window.ResizeObserver)new ResizeObserver(sync).observe(stage);
-})();
-</script>
 </body>
 </html>
