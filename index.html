@@ -8908,5 +8908,82 @@ body.is-scrolling .cursor-glow{opacity:0!important}
 .cine-live{will-change:transform}
 .hero-img img{filter:none}
 </style>
+<!-- v38-bg-goggles: decorative showcase glasses in section backgrounds (Sam) - removable: delete this whole block -->
+<style>
+.bg-gog{position:absolute;z-index:0;pointer-events:none;max-width:54vw;
+ animation:bg-gog-float 10s ease-in-out infinite alternate}
+.bg-gog svg{display:block;width:100%;height:auto;overflow:visible}
+.bg-gog .lens{fill:currentColor;fill-opacity:.07;stroke:currentColor;stroke-width:7;stroke-linejoin:round}
+.bg-gog .arm{fill:none;stroke:currentColor;stroke-width:7;stroke-linecap:round}
+.bg-gog .shine{fill:none;stroke:#fff;stroke-opacity:.4;stroke-width:5;stroke-linecap:round}
+@keyframes bg-gog-float{from{transform:translate3d(0,0,0) rotate(var(--r,0deg))}
+ to{transform:translate3d(0,-16px,0) rotate(calc(var(--r,0deg) + 3deg))}}
+body.is-scrolling .bg-gog,.bg-gog-paused{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.bg-gog{animation:none}}
+</style>
+<script>
+(function(){
+  /* Showcase glasses silhouettes (original SVG, no brand logos),
+     floating softly behind section content. Personalised excluded. */
+  var SHAPES={
+   round:'<circle class="lens" cx="88" cy="62" r="47"/><circle class="lens" cx="232" cy="62" r="47"/>'+
+     '<path class="arm" d="M135 52 Q160 38 185 52"/><path class="arm" d="M41 52 L6 40"/><path class="arm" d="M279 52 L314 40"/>'+
+     '<path class="shine" d="M62 38 L84 84"/><path class="shine" d="M206 38 L228 84"/>',
+   rect:'<rect class="lens" x="22" y="26" width="118" height="72" rx="20"/><rect class="lens" x="180" y="26" width="118" height="72" rx="20"/>'+
+     '<path class="arm" d="M140 44 Q160 34 180 44"/><path class="arm" d="M22 42 L4 34"/><path class="arm" d="M298 42 L316 34"/>'+
+     '<path class="shine" d="M48 40 L74 86"/><path class="shine" d="M206 40 L232 86"/>',
+   cat:'<path class="lens" d="M18 34 Q70 14 132 30 Q138 78 104 96 Q52 108 30 76 Q16 54 18 34Z"/>'+
+     '<path class="lens" d="M302 34 Q250 14 188 30 Q182 78 216 96 Q268 108 290 76 Q304 54 302 34Z"/>'+
+     '<path class="arm" d="M132 42 Q160 32 188 42"/><path class="arm" d="M18 36 L4 28"/><path class="arm" d="M302 36 L316 28"/>'+
+     '<path class="shine" d="M52 40 L76 82"/><path class="shine" d="M226 40 L250 82"/>',
+   aviator:'<path class="lens" d="M30 30 L132 30 Q130 84 92 104 Q48 108 34 66 Q28 46 30 30Z"/>'+
+     '<path class="lens" d="M290 30 L188 30 Q190 84 228 104 Q272 108 286 66 Q292 46 290 30Z"/>'+
+     '<path class="arm" d="M132 40 Q160 30 188 40"/><path class="arm" d="M30 38 L6 30"/><path class="arm" d="M290 38 L314 30"/>'+
+     '<path class="shine" d="M56 42 L80 88"/><path class="shine" d="M214 42 L238 88"/>',
+   hex:'<path class="lens" d="M52 24 L112 24 L140 58 L112 98 L52 98 L24 58Z"/>'+
+     '<path class="lens" d="M208 24 L268 24 L296 58 L268 98 L208 98 L180 58Z"/>'+
+     '<path class="arm" d="M140 46 Q160 36 180 46"/><path class="arm" d="M24 50 L6 42"/><path class="arm" d="M296 50 L314 42"/>'+
+     '<path class="shine" d="M58 38 L82 84"/><path class="shine" d="M214 38 L238 84"/>'
+  };
+  var DARK='#9fd8ff',LIGHT='#35507a',PINK='#b03060';
+  /* [section, shape, colour, opacity, css position/size, rotation, duration] */
+  var CFG=[
+   ['#clarity','round',DARK,.20,'width:300px;right:-46px;top:36px',-8,11],
+   ['#viewer3d','cat',DARK,.18,'width:280px;left:-42px;bottom:30px',7,12],
+   ['#how','rect',LIGHT,.12,'width:260px;right:-38px;top:24px',6,10],
+   ['#collection','aviator',DARK,.16,'width:320px;left:-52px;top:120px',-6,12],
+   ['#collection','round',DARK,.12,'width:210px;right:-30px;bottom:60px',9,9],
+   ['#brands','hex',DARK,.17,'width:290px;right:-44px;top:90px',8,11],
+   ['#budget','round',PINK,.14,'width:270px;left:-40px;bottom:36px',-7,10],
+   ['#finder','rect',DARK,.19,'width:300px;right:-46px;bottom:34px',-8,12],
+   ['#services','cat',LIGHT,.12,'width:260px;left:-38px;top:30px',7,10],
+   ['#rx','aviator',DARK,.18,'width:310px;right:-48px;top:70px',6,11],
+   ['#coatings','hex',LIGHT,.12,'width:270px;left:-40px;bottom:40px',-8,12],
+   ['#signs','round',LIGHT,.12,'width:250px;right:-36px;top:26px',8,10],
+   ['#faq','rect',PINK,.15,'width:280px;left:-42px;top:44px',-6,11],
+   ['#visit','cat',PINK,.15,'width:300px;right:-46px;bottom:44px',7,12]
+  ];
+  var made=[];
+  CFG.forEach(function(c){
+    var sec=document.querySelector(c[0]); if(!sec) return;
+    if(getComputedStyle(sec).position==='static') sec.style.position='relative';
+    if(!sec.style.overflow) sec.style.overflow='hidden';
+    var e=document.createElement('span');
+    e.className='bg-gog'; e.setAttribute('aria-hidden','true');
+    e.style.cssText=c[4]+';color:'+c[2]+';opacity:'+c[3]+
+      ';--r:'+c[5]+'deg;animation-duration:'+c[6]+'s';
+    e.innerHTML='<svg viewBox="0 0 320 120" focusable="false">'+SHAPES[c[1]]+'</svg>';
+    sec.insertBefore(e,sec.firstChild);
+    made.push(e);
+  });
+  /* pause float off-screen (no lag); scrolling pause via CSS above */
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(en){
+      en.target.classList.toggle('bg-gog-paused',!en.isIntersecting);});},
+      {rootMargin:'80px'});
+    made.forEach(function(e){io.observe(e);});
+  }
+})();
+</script>
 </body>
 </html>
