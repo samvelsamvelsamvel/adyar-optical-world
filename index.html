@@ -8518,6 +8518,53 @@ footer{background:
 .sa-live{will-change:transform,opacity}
 .cine-live{will-change:transform,opacity,clip-path}
 @media (prefers-reduced-motion:reduce){#scrollProgress{display:none}}
+/* --- Spatial & 3D + Premium UI (removable with v35 block) --- */
+section>.wrap,.hero-grid{position:relative;z-index:1}
+.spatial-grid{perspective:1400px}
+.spatial-frame{transform-style:preserve-3d}
+.sf-in{box-shadow:inset 0 1.5px 1px rgba(255,255,255,.9),inset 0 -18px 30px rgba(70,20,160,.22),0 38px 64px rgba(0,0,0,.5)}
+.sa-mesh{position:absolute;inset:-12%;z-index:0;pointer-events:none;opacity:.55;
+ background:radial-gradient(42% 38% at 18% 24%,rgba(41,151,255,.34),transparent 70%),
+ radial-gradient(38% 34% at 82% 18%,rgba(191,90,242,.30),transparent 70%),
+ radial-gradient(46% 40% at 64% 84%,rgba(255,55,95,.22),transparent 72%),
+ radial-gradient(34% 30% at 28% 82%,rgba(100,210,255,.24),transparent 70%);
+ animation:sa-mesh-drift 16s ease-in-out infinite alternate}
+@keyframes sa-mesh-drift{from{transform:translate3d(-2.5%,-1.5%,0) scale(1) rotate(-1deg)}
+ to{transform:translate3d(2.5%,2%,0) scale(1.09) rotate(1.4deg)}}
+.sa-blob{position:absolute;z-index:1;pointer-events:none;opacity:.5;
+ background:linear-gradient(140deg,rgba(100,210,255,.5),rgba(191,90,242,.42) 55%,rgba(255,55,95,.36));
+ border:1px solid rgba(255,255,255,.5);
+ box-shadow:inset 0 2px 2px rgba(255,255,255,.8),inset 0 -14px 24px rgba(80,20,160,.25),0 24px 44px rgba(0,0,0,.28);
+ animation:sa-morph 11s ease-in-out infinite alternate,sa-floaty 7s ease-in-out infinite}
+@keyframes sa-morph{0%{border-radius:58% 42% 55% 45%/52% 58% 42% 48%}
+ 50%{border-radius:42% 58% 40% 60%/60% 42% 58% 40%}
+ 100%{border-radius:52% 48% 62% 38%/44% 56% 46% 54%}}
+@keyframes sa-floaty{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-22px) rotate(5deg)}}
+.sa-ring{position:absolute;z-index:1;pointer-events:none;border-radius:50%;
+ border:2px solid rgba(160,220,255,.55);box-shadow:0 0 0 6px rgba(120,190,255,.08),inset 0 0 24px rgba(120,190,255,.18);
+ animation:sa-ring-spin 13s linear infinite}
+@keyframes sa-ring-spin{from{transform:rotateX(64deg) rotateZ(0deg)}to{transform:rotateX(64deg) rotateZ(360deg)}}
+.sa-paused,.sa-paused .sa-blob{animation-play-state:paused!important}
+.sa-glass{background:linear-gradient(150deg,rgba(255,255,255,.66),rgba(255,255,255,.34) 55%,rgba(190,225,255,.4))!important;
+ border:1px solid rgba(255,255,255,.85)!important;
+ box-shadow:inset 0 1.5px 1px rgba(255,255,255,.95),inset 0 -14px 26px rgba(90,140,220,.14),0 22px 44px rgba(30,50,110,.14)!important}
+.sa-spot{position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:inherit;opacity:0;transition:opacity .35s ease;
+ background:radial-gradient(280px 220px at var(--mx,50%) var(--my,50%),rgba(255,255,255,.42),rgba(160,215,255,.16) 42%,transparent 72%)}
+.sa-spot-on .sa-spot{opacity:1}
+#collection .card,#collection .card img{transition:transform .45s cubic-bezier(.2,.8,.25,1)}
+#collection .card:hover img{transform:scale(1.06)}
+.stage3d-wrap{transform-style:preserve-3d}
+.sa-shine{position:absolute;inset:-20%;z-index:4;pointer-events:none;opacity:0;transition:opacity .4s ease;
+ background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.34) 50%,transparent 58%);
+ transform:translateX(calc((var(--mx,50) - 50) * 1.1%))}
+.stage3d-wrap.sa-spot-on .sa-shine{opacity:1}
+.sf-tap{position:relative;overflow:hidden;isolation:isolate}
+.sf-tap::before{content:"";position:absolute;inset:-40% -10%;z-index:-1;border-radius:50%;
+ background:linear-gradient(120deg,#0a84ff,#bf5af2,#ff375f);transform:translateY(112%) scaleY(.6);
+ transition:transform .55s cubic-bezier(.2,.9,.25,1)}
+.spatial-frame:hover .sf-tap::before,.spatial-frame:focus-visible .sf-tap::before{transform:translateY(0) scaleY(1)}
+@media (prefers-reduced-motion:reduce){.sa-mesh,.sa-blob,.sa-ring{animation:none}}
+
 </style>
 <script>
 (function(){
@@ -8555,7 +8602,7 @@ footer{background:
          data-parallax uses the separate translate property) ---- */
   var depth=[];
   document.querySelectorAll('.spatial-frame').forEach(function(el,i){
-    depth.push({el:el,amt:[46,-30,38,-52][i%4],rot:[2.2,-1.8,1.6,-2.4][i%4],top:0,h:0,cur:0});
+    depth.push({el:el,amt:[58,-40,48,-64][i%4],rot:[2.6,-2.2,2,-2.8][i%4],sc:[1.03,.965,1.015,.95][i%4],tx:0,ty:0,ctx:0,cty:0,top:0,h:0,cur:0});
   });
   document.querySelectorAll('.hero-ghost,.clarity-ghost,.p-ghost').forEach(function(el){
     depth.push({el:el,amt:0,rot:0,ghost:true,top:0,h:0,cur:0});
@@ -8643,7 +8690,9 @@ footer{background:
       if(d.ghost){
         d.el.style.transform='scale('+(0.92+0.16*((d.cur+1)/2)).toFixed(4)+')';
       }else{
-        d.el.style.transform='translateY('+(d.cur*d.amt).toFixed(1)+'px) rotate('+(d.cur*d.rot).toFixed(2)+'deg)';
+        d.ctx+=(d.tx-d.ctx)*0.14; d.cty+=(d.ty-d.cty)*0.14;
+        if(Math.abs(d.tx-d.ctx)>0.05||Math.abs(d.ty-d.cty)>0.05) unsettled=true;
+        d.el.style.transform='perspective(1200px) translateY('+(d.cur*d.amt).toFixed(1)+'px) rotate('+(d.cur*d.rot).toFixed(2)+'deg) rotateY('+(d.cur*7+d.ctx).toFixed(2)+'deg) rotateX('+d.cty.toFixed(2)+'deg) scale('+(d.sc+Math.abs(d.ctx)*0.0015).toFixed(4)+')';
       }
     }
 
@@ -8700,6 +8749,77 @@ footer{background:
   window.addEventListener('orientationchange',onResize,{passive:true});
   window.addEventListener('load',function(){measure();request();});
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) request(); });
+
+  /* ---- Spatial & 3D + Premium UI setup (removable with v35) ---- */
+  function mk(cls,parent,style){var e=document.createElement('span');e.className=cls;e.setAttribute('aria-hidden','true');
+    if(style)e.style.cssText=style;parent.appendChild(e);return e;}
+  /* animated mesh gradients + morphing blobs + floating rings */
+  [['.hero','width:150px;height:150px;right:4%;top:16%','width:210px;height:210px;left:2%;bottom:12%'],
+   ['#viewer3d','width:120px;height:120px;left:3%;top:8%','width:170px;height:170px;right:3%;bottom:6%'],
+   ['#finder','width:110px;height:110px;right:4%;top:10%','width:150px;height:150px;left:3%;bottom:10%']
+  ].forEach(function(cfg){
+    var sec=document.querySelector(cfg[0]); if(!sec) return;
+    if(getComputedStyle(sec).position==='static') sec.style.position='relative';
+    sec.style.overflow=sec.style.overflow||'hidden';
+    mk('sa-mesh',sec); mk('sa-blob',sec,cfg[1]); mk('sa-ring',sec,cfg[2]);
+  });
+  /* pause floating/mesh animation off-screen (no lag) */
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(en){
+      en.target.classList.toggle('sa-paused',!en.isIntersecting);});},{rootMargin:'80px'});
+    document.querySelectorAll('.sa-mesh,.sa-blob,.sa-ring').forEach(function(e){io.observe(e);});
+  }
+  /* glassmorphism (no backdrop blur) on light cards */
+  document.querySelectorAll('.tier-card,.svc').forEach(function(e){e.classList.add('sa-glass');});
+  /* spotlight hover + interactive tilt (mouse/pen; touch scroll untouched).
+     Personalised preview excluded — it stays stable, no cursor-follow. */
+  var spotEls=[];
+  document.querySelectorAll('#collection .card,.tier-card,.svc,.stage3d-wrap').forEach(function(el){
+    if(el.closest('#personalised')) return;
+    if(getComputedStyle(el).position==='static') el.style.position='relative';
+    el.style.overflow=el.classList.contains('stage3d-wrap')?'hidden':(el.style.overflow||'hidden');
+    mk(el.classList.contains('stage3d-wrap')?'sa-shine':'sa-spot',el);
+    spotEls.push(el);
+  });
+  var spotRaf=0,spotEv=null;
+  function spotApply(){
+    spotRaf=0; if(!spotEv) return;
+    var el=spotEv.el,r=el.getBoundingClientRect();
+    var px=(spotEv.x-r.left)/r.width*100, py=(spotEv.y-r.top)/r.height*100;
+    el.style.setProperty('--mx',px.toFixed(1)+'%'); el.style.setProperty('--my',py.toFixed(1)+'%');
+    if(el.classList.contains('stage3d-wrap')) el.style.setProperty('--mx',px.toFixed(1));
+    el.classList.add('sa-spot-on');
+    /* tilt only once reveal-scrub finished, so writers never fight */
+    var busy=els.some(function(it){return it.el===el&&!it.done;});
+    if(!busy&&!el.classList.contains('stage3d-wrap')){
+      el.style.transform='perspective(950px) rotateY('+((px-50)*0.16).toFixed(2)+'deg) rotateX('+((50-py)*0.13).toFixed(2)+'deg) translateY(-4px) scale(1.015)';
+    }
+    spotEv=null;
+  }
+  spotEls.forEach(function(el){
+    el.addEventListener('pointermove',function(e){
+      if(e.pointerType==='touch') return;
+      spotEv={el:el,x:e.clientX,y:e.clientY};
+      if(!spotRaf) spotRaf=requestAnimationFrame(spotApply);
+    },{passive:true});
+    el.addEventListener('pointerleave',function(){
+      el.classList.remove('sa-spot-on');
+      var busy=els.some(function(it){return it.el===el&&!it.done;});
+      if(!busy&&!el.classList.contains('stage3d-wrap')) el.style.transform='';
+    },{passive:true});
+  });
+  /* spatial frames: pointer tilt feeds the depth loop above */
+  depth.forEach(function(d){
+    if(d.ghost) return;
+    d.el.addEventListener('pointermove',function(e){
+      if(e.pointerType==='touch') return;
+      var r=d.el.getBoundingClientRect();
+      d.tx=((e.clientX-r.left)/r.width-0.5)*14;
+      d.ty=(0.5-(e.clientY-r.top)/r.height)*10;
+      request();
+    },{passive:true});
+    d.el.addEventListener('pointerleave',function(){d.tx=0;d.ty=0;request();},{passive:true});
+  });
   measure();
   /* anything already on screen at load starts fully shown, not dimmed */
   var vh0=window.innerHeight||800, y0=window.scrollY||0;
