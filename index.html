@@ -8695,7 +8695,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
         if(!it.done){it.el.style.transform='';it.el.style.opacity='';it.el.classList.remove('sa-live');it.done=true;}
       }else{
         it.done=false; it.el.classList.add('sa-live');
-        if(!it.noFade) it.el.style.opacity=(0.08+0.92*e).toFixed(3);
+        if(!it.noFade) it.el.style.opacity=(0.30+0.70*e).toFixed(3) /* v41 readable floor */;
         it.el.style.transform=MOBILE
           ? 'translateY('+((1-e)*44*it.k).toFixed(1)+'px) scale('+(0.965+0.035*e).toFixed(4)+')' /* v40: no perspective/rotateY repaint on phone */
           : 'perspective(900px) translateY('+((1-e)*72*it.k).toFixed(1)+'px) translateX('+((1-e)*26*it.dir*it.k).toFixed(1)+'px) rotateY('+((1-e)*13*it.dir).toFixed(2)+'deg) rotate('+((1-e)*2.6*it.dir).toFixed(2)+'deg) scale('+(0.94+0.06*e).toFixed(4)+')';
@@ -8761,7 +8761,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
         if(!hh.done){hh.el.style.transform='';hh.el.style.opacity='';hh.done=true;}
       }else{
         hh.done=false;
-        hh.el.style.opacity=(0.15+0.85*he).toFixed(3);
+        hh.el.style.opacity=(0.45+0.55*he).toFixed(3) /* v41 readable floor */;
         hh.el.style.transform='translateY('+((1-he)*46).toFixed(1)+'px)';
       }
     }
@@ -9061,6 +9061,43 @@ body.is-scrolling nav{background:rgba(11,11,20,.94)}
   .sa-live{box-shadow:0 8px 18px rgba(0,0,0,.18)!important}
   /* no permanent will-change layers on phone */
   #collection .card,.shelf-grid figure,.hero-grid{will-change:auto!important}
+}
+</style>
+<!-- v41-readable-neat: Sam mobile screenshot - Prescription heading white on
+     light, unreadable. Root cause: v36 melts were %-of-section-height; on a
+     tall mobile section the dark only arrived ~600px down, so white headings
+     (rx/brands/collection) sat in the still-light top, and spatial heading
+     sat in viewer3d's long light bottom melt. Fix: px melts that reach dark
+     BEFORE the heading (still smoothstep, colours still mix, no hard line),
+     brighter body text on dark, darker eyebrow/body on light, tidy spacing.
+     Static gradients only, no added lag. Removable: delete this block. -->
+<style>
+/* dark sections: melt finishes above the heading, every screen size */
+#collection{background:linear-gradient(180deg,#eef4fb 0,#d8dde3 34px,#a2a5a8 68px,#636263 102px,#2d2a28 140px,#171310 190px,#171310 calc(100% - 300px),#2e2b28 calc(100% - 240px),#656361 calc(100% - 180px),#a7a5a6 calc(100% - 120px),#dedddf calc(100% - 60px),#f5f5f7 100%)}
+#brands{background:linear-gradient(180deg,#f5f5f7 0,#dcdcde 36px,#a1a1a3 72px,#59595b 110px,#1e1e20 155px,#050507 215px,#050507 calc(100% - 300px),#1e1e20 calc(100% - 240px),#59595b calc(100% - 180px),#a1a1a3 calc(100% - 120px),#dcdcde calc(100% - 60px),#f5f5f7 100%)}
+#rx{background:radial-gradient(620px 420px at 88% 420px,rgba(41,151,255,.24),transparent 65%),linear-gradient(180deg,#ffffff 0,#e5e5e5 36px,#a7a7a8 72px,#5d5d5e 110px,#1f1f21 155px,#050507 215px,#050507 calc(100% - 300px),#1e1e20 calc(100% - 240px),#59595b calc(100% - 180px),#a1a1a3 calc(100% - 120px),#dcdcde calc(100% - 60px),#f5f5f7 100%)}
+/* viewer bottom melt shorter: Spatial Frames heading stays on dark */
+.viewer3d{background:radial-gradient(560px 420px at 88% 16%,rgba(41,151,255,.24),transparent 65%),linear-gradient(180deg,#050507 0,#050507 calc(100% - 340px),#1e1e20 calc(100% - 272px),#59595b calc(100% - 204px),#a1a1a3 calc(100% - 136px),#dcdcde calc(100% - 68px),#f5f5f7 100%)}
+/* quiz bottom melt in px (top purple already dark enough for white) */
+.quiz{background:radial-gradient(75% 380px at 14% 560px,rgba(255,46,126,.16),transparent 70%),radial-gradient(75% 380px at 86% 560px,rgba(123,47,247,.20),transparent 70%),linear-gradient(180deg,#5b4a84 0,#423d7d 90px,#262e63 200px,#0d1230 340px,#050507 500px,#050507 calc(100% - 320px),#1e1e20 calc(100% - 256px),#59595b calc(100% - 192px),#a1a1a3 calc(100% - 128px),#dcdcde calc(100% - 64px),#f5f5f7 100%)}
+/* readable text: bright on dark, dark on light */
+:is(#collection,#brands,#rx,.quiz,.viewer3d,.clarity) .sec-head h2{color:#ffffff}
+:is(#collection,#brands,#rx,.quiz,.viewer3d,.clarity) .sec-head p{color:#d6d6de}
+.spatial-head h3{color:#ffffff}
+.spatial-head p{color:#d6d6de}
+:is(#how,#budget,#services,#coatings,#signs,#faq,.personal,.visit) .sec-head h2{color:#111116}
+:is(#how,#budget,#services,#coatings,#signs,#faq) .sec-head p{color:#4c4c54}
+:is(#how,#budget,#coatings,#signs,#faq) .eyebrow{color:#0a5fc0!important}
+:is(#collection,#brands,#rx) .eyebrow{color:#7dd3fc!important;background:rgba(10,20,40,.55)!important;box-shadow:inset 0 0 0 1.5px rgba(125,211,252,.45)!important}
+#rx .sec-head p,#brands .sec-head p{color:#d6d6de}
+/* neat and clean: tidy heading rhythm, no clutter overlap on phone */
+.sec-head{gap:14px}
+@media(max-width:760px){
+  .sec-head{margin-bottom:24px}
+  .sec-head h2{font-size:clamp(2rem,9vw,2.6rem)}
+  .sec-head p{font-size:1rem;line-height:1.6}
+  #collection{padding-top:120px}
+  #brands,#rx{padding-top:150px}
 }
 </style>
 </body>
