@@ -5530,6 +5530,8 @@ function startViewer() {
   function animate() {
     rafId = requestAnimationFrame(animate);
     var nowMs = performance.now();
+    /* v39: no WebGL render while page scrolling (drag/tween excepted) */
+    if (!stageDrag && !tween && document.body.classList.contains('is-scrolling')) { lastMs = nowMs; return; }
     /* v26: idle bob renders at ~30fps (half the GPU work);
        view tweens and drags keep the full rate */
     if (nowMs - lastRender < ((tween || stageDrag) ? 15 : 33)) return;
@@ -6750,7 +6752,7 @@ function startViewer() {
 
   /* nav shrink + progress + parallax, one rAF loop */
   var nav = document.querySelector('nav');
-  var parEls = Array.prototype.slice.call(document.querySelectorAll('[data-parallax]'));
+  var parEls = Array.prototype.slice.call(document.querySelectorAll('[data-parallax]:not(.spatial-frame):not(.hero-ghost):not(.clarity-ghost):not(.p-ghost):not(.rx-ghost)')); /* v39: one writer per element */
   /* cache each parallax element's document position once, so a
      scroll frame is pure arithmetic — no layout reads at all */
   var parCache = [];
@@ -6831,7 +6833,7 @@ function startViewer() {
      mousemove), which trailed behind the cursor and stuttered.
      The loop sleeps as soon as the tilt settles. */
   if (fine && !reduced) {
-    var SEL = '.spatial-frame,#collection .card,.shelf-grid figure,.svc,.hero-img,.lens-panel,.q-card'; /* .p-sticky excluded: a transform on the sticky preview breaks it sticking */
+    var SEL = '.shelf-grid figure,.lens-panel,.q-card'; /* v39: spatial/hero/card/svc tilt owned by v35 - two writers fought = jitter */ /* .p-sticky excluded: a transform on the sticky preview breaks it sticking */
     var current = null, rect = null, raf = 0;
     var cur = { rx: 0, ry: 0, lift: 0, scale: 1 };
     var tgt = { rx: 0, ry: 0, lift: 0, scale: 1 };
@@ -6890,6 +6892,7 @@ function startViewer() {
       kick();
     }
     document.addEventListener('pointermove', function (e) {
+      if (document.body.classList.contains('is-scrolling')) { release(); return; } /* v39 */
       var el = e.target.closest ? e.target.closest(SEL) : null;
       if (!el) { release(); return; }
       if (el !== current) {
@@ -7920,7 +7923,7 @@ function startViewer() {
     clearTimeout(scrollTimer);
     scrollTimer = setTimeout(function () {
       document.body.classList.remove('is-scrolling');
-    }, 140);
+    }, 200); /* v39: fewer animation/blur toggle repaints */
   }, { passive: true });
 })();
 </script>
@@ -8008,6 +8011,7 @@ function startViewer() {
       magKick();
     }
     document.addEventListener('pointermove', function (e) {
+      if (document.body.classList.contains('is-scrolling')) { magRelease(); return; } /* v39 */
       var el = e.target.closest ? e.target.closest(SEL) : null;
       if (el && el.closest('.drawer,.wa-panel,.lightbox')) el = null;
       /* v22 stable (hysteresis): once a button is leaning, keep
@@ -8611,9 +8615,8 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
   document.querySelectorAll('.spatial-frame').forEach(function(el,i){
     depth.push({el:el,amt:[58,-40,48,-64][i%4],rot:[2.6,-2.2,2,-2.8][i%4],sc:[1.03,.965,1.015,.95][i%4],tx:0,ty:0,ctx:0,cty:0,top:0,h:0,cur:0});
   });
-  document.querySelectorAll('.hero-ghost,.clarity-ghost,.p-ghost').forEach(function(el){
-    depth.push({el:el,amt:0,rot:0,ghost:true,tx:0,ty:0,ctx:0,cty:0,top:0,h:0,cur:0});
-  });
+  /* v39: ghost words stay static - scaling huge outlined text
+     repainted it every scroll frame for a barely-visible effect */
   var heroGrid=document.querySelector('.hero-grid');
   var heroImg=document.querySelector('.hero-img');
   var marquee=document.querySelector('.marquee');
@@ -8649,7 +8652,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
     var unsettled=Math.abs(vel)>0.4;
 
     /* hero exit: copy rises/fades, photo rotates away in 3D */
-    var hp=clamp(y/(vh*0.95)); heroP+=(hp-heroP)*0.18;
+    var hp=clamp(y/(vh*0.95)); heroP+=(hp-heroP)*0.26; /* v39 */
     if(Math.abs(hp-heroP)>0.002) unsettled=true; else heroP=hp;
     if(Math.abs(heroP-(frame._hp===undefined?-1:frame._hp))>0.0005){
       frame._hp=heroP;
@@ -8676,7 +8679,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
       var raw=clamp((vh*0.94-top)/(vh*0.72));
       var stag=it.idx*it.step;
       var want=clamp((raw-stag)/Math.max(0.2,1-stag));
-      it.p+=(want-it.p)*0.24;
+      it.p+=(want-it.p)*0.34; /* v39 snappier settle */
       if(Math.abs(want-it.p)>0.002) unsettled=true; else it.p=want;
       if(Math.abs(it.p-(it.applied===undefined?-1:it.applied))<0.0008) continue;
       it.applied=it.p;
@@ -8695,7 +8698,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
       if(cTop>vh+160||cTop+d.h<-160) continue;
       /* -1 (below) .. 1 (above) as it crosses the viewport */
       var prog=clamp(((vh-(cTop+d.h/2))/(vh+d.h))*2-1,-1,1);
-      d.cur+=(prog-d.cur)*0.2;
+      d.cur+=(prog-d.cur)*0.3; /* v39 */
       if(Math.abs(prog-d.cur)>0.003) unsettled=true; else d.cur=prog;
       if(!d.ghost&&(Math.abs(d.tx-d.ctx)>0.05||Math.abs(d.ty-d.cty)>0.05)) unsettled=true;
       if(Math.abs(d.cur-(d.applied===undefined?-9:d.applied))<0.001&&Math.abs(d.tx-d.ctx)<0.06&&Math.abs(d.ty-d.cty)<0.06) continue;
@@ -8711,27 +8714,28 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
     /* cinematic enter/exit per section */
     for(var c=0;c<cine.length;c++){
       var ci=cine[c], cTop2=ci.top-y;
-      if(cTop2>vh+160||cTop2+ci.h<-160) continue;
-      var enter=clamp((vh-cTop2)/(vh*0.88));
-      var exit=clamp((vh*0.30-(cTop2+ci.h))/(vh*0.30));
-      var wantC=enter;
-      ci.cur+=(wantC-ci.cur)*0.2;
+      /* v39 ENTER-ONLY cinematic: the old version rewrote transform on
+         the huge section wrap every frame for the whole crossing
+         (parallax centre drift + exit depth), promoting/recompositing
+         the entire section per scroll frame - the biggest remaining
+         scroll cost. Now: animate in, settle, clear, zero writes
+         while reading/scrolling through; reset only when the section
+         is fully below again so it replays on the next approach. */
+      if(cTop2>vh+160){ if(ci.done||ci.cur>0){ci.cur=0;ci.done=false;ci.applied=-1;} continue; }
+      if(ci.done) continue;
+      if(cTop2+ci.h<-160){ci.cur=1;ci.done=true;continue;}
+      var wantC=clamp((vh-cTop2)/(vh*0.88));
+      ci.cur+=(wantC-ci.cur)*0.3;
       if(Math.abs(wantC-ci.cur)>0.002) unsettled=true; else ci.cur=wantC;
+      if(Math.abs(ci.cur-(ci.applied===undefined?-1:ci.applied))<0.0008) continue;
+      ci.applied=ci.cur;
       var ce=ease(ci.cur);
-      /* parallax: content drifts slower than the section frame */
-      var centre=clamp(((vh-(cTop2+ci.h/2))/(vh+ci.h))*2-1,-1,1);
-      if(ci.cur>=0.999&&exit<=0.001){
-        if(!ci.done){ci.el.style.transform='';ci.el.style.opacity='';ci.el.classList.remove('cine-live');ci.done=true;ci.applied=-1;}
-      }else if(Math.abs(ci.cur-(ci.applied===undefined?-1:ci.applied))<0.0008&&Math.abs(exit-(ci.appliedExit||0))<0.0008){
-        /* settled mid-state: no style writes this frame */
+      if(ci.cur>=0.999){
+        ci.el.style.transform='';ci.el.style.opacity='';ci.el.classList.remove('cine-live');ci.done=true;
       }else{
-        ci.applied=ci.cur; ci.appliedExit=exit;
-        ci.done=false; ci.el.classList.add('cine-live');
-        /* v36: no clip-path frame - its straight inset edge read as a border line at section seams
-           v37: no opacity on the huge section wrap either - opacity<1 forces a
-           full-section offscreen composite every frame; children still fade in */
+        ci.el.classList.add('cine-live');
         if(ci.el.style.opacity) ci.el.style.opacity='';
-        ci.el.style.transform='perspective(1200px) translateY('+(((1-ce)*84)+(centre*-18)-(exit*46)).toFixed(1)+'px) rotateX('+((1-ce)*4.5).toFixed(2)+'deg) scale('+(0.952+0.048*ce-exit*0.028).toFixed(4)+')';
+        ci.el.style.transform='perspective(1200px) translateY('+((1-ce)*84).toFixed(1)+'px) rotateX('+((1-ce)*4.5).toFixed(2)+'deg) scale('+(0.952+0.048*ce).toFixed(4)+')';
       }
     }
     /* heading line reveal: rises out of a clip mask */
@@ -8739,7 +8743,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
       var hh=heads[hd], hTop=hh.top-y;
       if(hTop>vh+120||hTop+hh.h<-120) continue;
       var wantH=clamp((vh*0.92-hTop)/(vh*0.55));
-      hh.cur+=(wantH-hh.cur)*0.22;
+      hh.cur+=(wantH-hh.cur)*0.32; /* v39 */
       if(Math.abs(wantH-hh.cur)>0.002) unsettled=true; else hh.cur=wantH;
       if(Math.abs(hh.cur-(hh.applied===undefined?-1:hh.applied))<0.0008) continue;
       hh.applied=hh.cur;
@@ -8797,6 +8801,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
   var spotRaf=0,spotEv=null;
   function spotApply(){
     spotRaf=0; if(!spotEv) return;
+    if(document.body.classList.contains('is-scrolling')){spotEv=null;return;} /* v39 */
     var el=spotEv.el,r=el.getBoundingClientRect();
     var px=(spotEv.x-r.left)/r.width*100, py=(spotEv.y-r.top)/r.height*100;
     el.style.setProperty('--mx',px.toFixed(1)+'%'); el.style.setProperty('--my',py.toFixed(1)+'%');
@@ -8825,7 +8830,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
   depth.forEach(function(d){
     if(d.ghost) return;
     d.el.addEventListener('pointermove',function(e){
-      if(e.pointerType==='touch') return;
+      if(e.pointerType==='touch'||document.body.classList.contains('is-scrolling')) return; /* v39 */
       var r=d.el.getBoundingClientRect();
       d.tx=((e.clientX-r.left)/r.width-0.5)*14;
       d.ty=(0.5-(e.clientY-r.top)/r.height)*10;
@@ -8985,5 +8990,43 @@ body.is-scrolling .bg-gog,.bg-gog-paused{animation-play-state:paused!important}
   }
 })();
 </script>
+
+<!-- v39-perf-budget: strict lag budget (Sam: new thing = lag, fix root).
+     Removable: delete this block + the v39-marked JS edits.
+     Rule: while the page is scrolling, NOTHING decorative animates,
+     blurs or repaints - scroll frames only composite. Everything
+     resumes 200ms after scrolling stops, look at rest unchanged. -->
+<style>
+/* 1) ALL ambient/decorative CSS animation pauses while scrolling
+      (was: hand-picked lists; every new layer escaped the list) */
+body.is-scrolling *,body.is-scrolling *::before,body.is-scrolling *::after{
+  animation-play-state:paused!important}
+/* 2) No backdrop blur anywhere while scrolling (liquid-glass pills,
+      tabs, badges re-blurred moving content every frame). Glass
+      gradients stay; blur returns at rest. Nav goes near-solid so
+      text stays readable without blur. */
+body.is-scrolling *,body.is-scrolling *::before,body.is-scrolling *::after{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.is-scrolling nav{background:rgba(11,11,20,.94)}
+/* 3) Mesh gradient: static. A masked, inset:-12% layer drifting/
+      scaling repainted its mask over a huge area every frame.
+      The colours/glow stay exactly as approved, just still. */
+.sa-mesh{animation:none!important}
+/* 4) Blobs: keep the float (transform), drop the morph
+      (border-radius animation = repaint every frame). */
+.sa-blob{animation:sa-floaty 7s ease-in-out infinite!important;
+  border-radius:58% 42% 55% 45%/52% 58% 42% 48%}
+/* 5) Background goggles: smaller travel, contained paint, and
+      smaller on phones so 14 showcase layers raster less area.
+      Still floating at rest, still paused scrolling/off-screen. */
+.bg-gog{contain:layout style}
+@keyframes bg-gog-float{from{transform:translate3d(0,0,0) rotate(var(--r,0deg))}
+ to{transform:translate3d(0,-8px,0) rotate(calc(var(--r,0deg) + 2deg))}}
+@media (max-width:700px){.bg-gog{max-width:42vw}}
+/* 6) Scrubbing cards: lighter shadow while they move (big soft
+      shadows repaint per frame under transform); full shadow
+      returns the moment they settle. */
+.sa-live{box-shadow:0 12px 28px rgba(0,0,0,.20)!important}
+</style>
 </body>
 </html>
