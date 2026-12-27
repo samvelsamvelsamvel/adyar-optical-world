@@ -5494,6 +5494,8 @@ function startViewer() {
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(function (es) { setRunning(es[0].isIntersecting); }).observe(stage);
   } else setRunning(true);
+  try { controls.update(); renderer.render(scene, camera); } catch (e) {}
+  setRunning(true);
   var ld = document.getElementById('loading3d');
   if (ld) ld.remove();
 }
@@ -5514,7 +5516,15 @@ function startViewer() {
         if (err) { err.textContent = '3D view could not start on this device — everything else still works.'; err.style.display = 'block'; }
         var ld = document.getElementById('loading3d'); if (ld) ld.remove();
       }
-      if (window.startPers3D) window.startPers3D();
+      /* v29 race fix: a cached three.min.js can finish before the
+         Personalised script block below is parsed, so startPers3D
+         may not exist yet — retry until it does instead of never
+         starting (that left the spinner running forever). */
+      var tries = 0;
+      (function startPers() {
+        if (window.startPers3D) { window.startPers3D(); return; }
+        if (++tries < 60) setTimeout(startPers, 250);
+      })();
     };
     sc.onerror = function () {
       if (!sc.dataset.retried) { sc.dataset.retried = '1';
@@ -5530,6 +5540,7 @@ function startViewer() {
     };
     document.head.appendChild(sc);
   }
+  window.__load3D = load;
   if ((stage || persStageEl) && 'IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (es) {
       if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); load(); }
@@ -5554,10 +5565,30 @@ function startViewer() {
       'your style options and summary below still work.';
   };
   window.startPers3D = function () {
-    if (started) return; started = true;
-    if (typeof THREE === 'undefined') { window.__pers3dFail(); return; }
+    if (started) return;
+    if (typeof THREE === 'undefined') return; /* loader will call again */
+    started = true;
     try { init(); } catch (e) { window.__pers3dFail(); }
   };
+  /* v29: if the library beat this script block, start now;
+     otherwise watchdog: when the preview is near the viewport
+     and still not ready, force the load, and if it still has
+     not rendered after a generous wait, show the fallback
+     message instead of an endless spinner. */
+  if (typeof THREE !== 'undefined') window.startPers3D();
+  (function watchdog() {
+    if (stage.classList.contains('ready') ||
+        stage.classList.contains('failed')) return;
+    var r = stage.getBoundingClientRect();
+    var near = r.bottom > -1800 && r.top < window.innerHeight + 1800;
+    if (!near) { setTimeout(watchdog, 4000); return; }
+    if (typeof THREE !== 'undefined') window.startPers3D();
+    else if (window.__load3D) window.__load3D();
+    setTimeout(function () {
+      if (!stage.classList.contains('ready'))
+        window.__pers3dFail();
+    }, 15000);
+  })();
 
   function init() {
     var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -6054,6 +6085,10 @@ function startViewer() {
 
     build();
     resize();
+    try {
+      renderer.render(scene, camera);
+      stage.classList.add('ready');
+    } catch (e) { window.__pers3dFail(); return; }
     var buildQueued = false;
     window.__pers3dUpdate = function () {
       if (buildQueued) return;
@@ -6095,7 +6130,8 @@ function startViewer() {
       root.scale.set(s, s, s);
       root.position.x = 0;
       root.position.y = reduced ? 0 : Math.sin(elapsed * 0.9) * 0.04;
-      renderer.render(scene, camera);
+      try { renderer.render(scene, camera); }
+      catch (e) { setRunning(false); window.__pers3dFail(); return; }
       if (first) { first = false; stage.classList.add('ready'); }
     }
     function setRunning(on) {
@@ -6127,6 +6163,7 @@ function startViewer() {
         inView = es[0].isIntersecting; syncRunning();
       }).observe(stage);
     } else { inView = true; syncRunning(); }
+    syncRunning();
   }
 })();
 </script>
@@ -8274,6 +8311,58 @@ footer{background:
   radial-gradient(70% 340px at 14% 420px,rgba(41,151,255,.20),transparent 70%),
   radial-gradient(70% 340px at 86% 420px,rgba(232,232,237,.16),transparent 70%),
   linear-gradient(180deg,#0a0a0e 0,#0a0a0e 75px,#050507 360px,#000000 100%)}
+</style>
+
+<style>
+/* v29: ONE continuous colour journey across Personalised -> Vision
+   Check. v28's flat dark plateau read as a dark band because Vision
+   Check's glow only brightened ~200px below the seam. Now pink melts
+   rose -> mauve -> plum -> indigo -> deep navy over ~950px across
+   both sections with no plateau, no crest and no straight edge;
+   glows reach zero at the seam and grow gradually inside Vision
+   Check. Same treatment for hero->clarity and visit->footer.
+   Static gradients only, no added lag. */
+.hero{background:
+  radial-gradient(58% 44% at 82% 8%,rgba(41,151,255,.30),transparent 68%),
+  radial-gradient(46% 38% at 8% 30%,rgba(232,232,237,.13),transparent 68%),
+  radial-gradient(72% 52% at 50% 88%,rgba(10,132,255,.13),transparent 72%),
+  linear-gradient(180deg,#0a0a0e,#050507 58%,#050507)}
+.personal{border-top:0;padding-bottom:190px;background:
+  radial-gradient(75% 340px at 14% calc(100% - 620px),rgba(255,46,126,.20),transparent 70%),
+  radial-gradient(75% 340px at 86% calc(100% - 620px),rgba(123,47,247,.22),transparent 70%),
+  radial-gradient(620px 420px at 6% 20%,rgba(255,46,126,.14),transparent 65%),
+  linear-gradient(180deg,#f5f5f7 0,#f9eef7 170px,#fceef8 280px,#fff1f7 360px,
+    #ffe9f3 calc(100% - 190px),#f2c4d8 calc(100% - 150px),
+    #dda0c0 calc(100% - 115px),#bd84aa calc(100% - 85px),
+    #966b97 calc(100% - 58px),#73558c calc(100% - 32px),#5b4a84 100%)}
+.quiz{padding-top:130px;background:
+  radial-gradient(75% 380px at 14% 560px,rgba(255,46,126,.16),transparent 70%),
+  radial-gradient(75% 380px at 86% 560px,rgba(123,47,247,.20),transparent 70%),
+  radial-gradient(75% 360px at 50% 720px,rgba(41,151,255,.14),transparent 70%),
+  radial-gradient(75% 340px at 14% calc(100% - 470px),rgba(0,194,209,.20),transparent 70%),
+  radial-gradient(75% 340px at 86% calc(100% - 470px),rgba(100,210,255,.20),transparent 70%),
+  linear-gradient(180deg,#5b4a84 0,#4e4380 70px,#423d7d 150px,#343873 240px,
+    #262e63 340px,#171e47 460px,#0d1230 600px,#070a1c 760px,#050507 920px,
+    #050507 calc(100% - 440px),#17171c calc(100% - 350px),#3c3c44 calc(100% - 260px),
+    #8e8e96 calc(100% - 175px),#d9d9de calc(100% - 115px),
+    #f5f5f7 calc(100% - 75px),#f5f5f7 100%)}
+.quiz::before{top:400px;background:radial-gradient(circle,rgba(80,90,230,.26),transparent 65%)}
+.visit{background:
+  radial-gradient(70% 340px at 88% 420px,rgba(255,45,85,.28),transparent 70%),
+  radial-gradient(65% 420px at 8% 38%,rgba(255,120,160,.30),transparent 70%),
+  radial-gradient(70% 460px at 92% 72%,rgba(220,20,60,.22),transparent 72%),
+  linear-gradient(180deg,#ffffff 0,#fff5f7 190px,#ffe4ec 360px,#ffd6e3 45%,
+    #ffc2d4 calc(100% - 480px),#f78fb0 calc(100% - 385px),#c94f6d calc(100% - 290px),
+    #6e2438 calc(100% - 195px),#47202e calc(100% - 110px),#2a1420 100%)}
+footer{background:
+  radial-gradient(70% 340px at 14% 520px,rgba(41,151,255,.16),transparent 70%),
+  radial-gradient(70% 340px at 86% 520px,rgba(232,232,237,.13),transparent 70%),
+  linear-gradient(180deg,#2a1420 0,#1c1018 150px,#0d0a10 340px,#050507 560px,#000000 100%)}
+/* TAP TO SEE was washed out (no colour of its own on a pale pill):
+   dark pill, bright text, clearly readable on every card. */
+.sf-tap{background:#101828;color:#ffffff;
+  border:1px solid rgba(255,255,255,.55)}
+.sf-meta span{color:#d7d7e2}
 </style>
 </body>
 </html>
