@@ -4640,7 +4640,7 @@
     <div class="demo-note">✦ <b>Adyar Optical World</b> — personalised power glasses, customised for your eyes and your style. Walk in for a free eye test, or call us to book your visit.<br>📞 <a href="tel:+919841650091">98416 50091</a> · <a href="tel:+919176450091">91764 50091</a> · <a href="tel:+917395957727">73959 57727</a><br>✉️ <a href="mailto:momdnazeer@yahoo.com">momdnazeer@yahoo.com</a> · <a href="mailto:adr_opt_wid@yahoo.com">adr_opt_wid@yahoo.com</a><br>🔒 Your details stay private — bookings go straight to the shop on WhatsApp; nothing you type is stored on this website.<details style="margin-top:14px;text-align:left;max-width:640px;margin-left:auto;margin-right:auto">
 <summary style="cursor:pointer;font-weight:800">Privacy &amp; Terms</summary>
 <div style="margin-top:10px;line-height:1.6;font-size:.92rem">
-<p><b>Privacy:</b> This website does not store your details. There are no accounts, no cookies and no trackers on this site. Anything you type (booking name, date, try-list, style choices) stays on your phone until you tap send — then it goes to the shop through your own WhatsApp or email, like a normal message.</p>
+<p><b>Privacy:</b> This website does not store your details. There are no accounts and no cookies on this site. Anonymous visit counts (how many people opened the page and which sections were tapped) are counted in total only — no names and no customer details are collected. Anything you type (booking name, date, try-list, style choices) stays on your phone until you tap send — then it goes to the shop through your own WhatsApp or email, like a normal message.</p>
 <p><b>Prices:</b> Prices shown are starting/indicative prices. The final price is confirmed in the shop after your eye test and frame/lens selection.</p>
 <p><b>Eye test &amp; power:</b> Vision Check and Prescription Decoder on this site are only a guide. Your final lens power is confirmed by the computerised eye test in the shop.</p>
 <p><b>Customised orders:</b> Personalised/customised glasses take a few days to make ready. The shop will confirm the time when you order.</p>
@@ -7998,6 +7998,21 @@ function startViewer() {
   window.addEventListener('offline',net);
   window.addEventListener('online',function(){window.__aowToast('Back online ✓')});
 })();
+</script>
+<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script>
+document.addEventListener('click',function(e){
+  var el=e.target.closest?e.target.closest('a,button'):null; if(!el||!window.va)return;
+  var href=el.getAttribute('href')||'', name=null;
+  if(href.indexOf('wa.me')>-1)name='WhatsApp tap';
+  else if(href.indexOf('tel:')===0)name='Call tap';
+  else if(href.indexOf('mailto:')===0)name='Email tap';
+  else if(href.charAt(0)==='#'&&href.length>1)name='Section: '+href.slice(1).slice(0,40);
+  else if(/book/i.test(el.textContent||''))name='Book eye test tap';
+  else if(/try this/i.test(el.textContent||''))name='Try-list add';
+  if(name)window.va('event',{name:name});
+},true);
 </script>
 </body>
 </html>
