@@ -5429,10 +5429,15 @@ function startViewer() {
     finishBtn.setAttribute('aria-pressed', String(matte));
   });
 
+  var stageDrag = false;
   renderer.domElement.addEventListener('pointerdown', function () {
     hint.classList.add('gone');
-    tween = null;
+    tween = null; stageDrag = true;
   }, { passive: true });
+  ['pointerup','pointercancel'].forEach(function (ev) {
+    window.addEventListener(ev, function () { stageDrag = false; },
+      { passive: true });
+  });
 
   function resize() {
     var w = stage.clientWidth, h = stage.clientHeight;
@@ -5450,7 +5455,9 @@ function startViewer() {
   function animate() {
     rafId = requestAnimationFrame(animate);
     var nowMs = performance.now();
-    if (nowMs - lastRender < 15) return;
+    /* v26: idle bob renders at ~30fps (half the GPU work);
+       view tweens and drags keep the full rate */
+    if (nowMs - lastRender < ((tween || stageDrag) ? 15 : 33)) return;
     lastRender = nowMs;
     var dt = Math.min((nowMs - lastMs) / 1000, 0.05);
     lastMs = nowMs; elapsed += dt;
@@ -6096,7 +6103,15 @@ function startViewer() {
       setRunning((inView || rectInView) && !document.hidden);
     }
     document.addEventListener('visibilitychange', syncRunning);
-    window.addEventListener('scroll', syncRunning, { passive: true });
+    /* v26: the scroll check reads layout (getBoundingClientRect);
+       batch it to one read per frame instead of per scroll event */
+    var syncQueued = false;
+    window.addEventListener('scroll', function () {
+      if (syncQueued) return; syncQueued = true;
+      requestAnimationFrame(function () {
+        syncQueued = false; syncRunning();
+      });
+    }, { passive: true });
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (es) {
         inView = es[0].isIntersecting; syncRunning();
@@ -6788,8 +6803,14 @@ function startViewer() {
       kick();
     }, { passive: true });
     document.addEventListener('pointerleave', release);
+    var tiltScrollQueued = false;
     window.addEventListener('scroll', function () {
-      if (current) rect = current.getBoundingClientRect();
+      if (!current || tiltScrollQueued) return;
+      tiltScrollQueued = true;
+      requestAnimationFrame(function () {
+        tiltScrollQueued = false;
+        if (current) rect = current.getBoundingClientRect();
+      });
     }, { passive: true });
   }
 
@@ -7918,8 +7939,14 @@ function startViewer() {
       magKick();
     }, { passive: true });
     document.addEventListener('pointerleave', magRelease);
+    var magScrollQueued = false;
     window.addEventListener('scroll', function () {
-      if (mag) magRect = mag.getBoundingClientRect();
+      if (!mag || magScrollQueued) return;
+      magScrollQueued = true;
+      requestAnimationFrame(function () {
+        magScrollQueued = false;
+        if (mag) magRect = mag.getBoundingClientRect();
+      });
     }, { passive: true });
   }
 
@@ -8033,5 +8060,52 @@ document.addEventListener('click',function(e){
   if(name)window.va('event',{name:name});
 },true);
 </script>
+<style>
+  /* =====================================================
+     v26: SMOOTH SCROLL - Sam: "web feels laggy" (delivery
+     day). v8-v10 removed most paint, but later layers
+     (v20/v21) quietly added some back, and three scroll
+     handlers still read layout on every scroll event:
+     - hero HUD chips + desktop rail + drawer + clarity
+       knob carried real backdrop blur over moving
+       content; each re-blurred every frame. Same glass
+       gradients, now opaque enough that blur added
+       nothing visible.
+     - content-visibility made each section render in
+       one hitch exactly as it scrolled in (the same
+       fault v10 exempted #brands for); removed, the
+       page paints once and scrolling just composites.
+     - ambient float/shift loops pause only while the
+       page is actively scrolling and resume 140ms
+       after it stops; motion is fully present at
+       rest, scroll frames stop competing with ~30
+       infinite animations. Nothing removed/dampened.
+     - near-invisible saturate/contrast filters on card
+       photos forced extra layers; dropped.
+     ===================================================== */
+  .hero-chip,.rail,.drawer,.clarity-knob{
+    -webkit-backdrop-filter:none;backdrop-filter:none}
+  .hero-chip{background:linear-gradient(135deg,rgba(24,34,52,.82),
+    rgba(16,24,40,.74) 55%,rgba(20,60,110,.78))}
+  .rail{background:linear-gradient(160deg,rgba(30,30,36,.88),
+    rgba(10,10,14,.84))}
+  .drawer{background:linear-gradient(180deg,rgba(255,255,255,.97),
+    rgba(245,245,247,.95))}
+  .clarity-knob{background:linear-gradient(145deg,rgba(255,255,255,.92),
+    rgba(210,235,255,.82))}
+  #how,#collection,#budget,#services,#rx,#coatings,#signs,#faq,.visit{
+    content-visibility:visible;contain-intrinsic-size:none}
+  #collection .card .ph img,.sf-in img{filter:none}
+  body.is-scrolling :is(.hero-chip,.float-frame .ff-in,.price-tag,
+    .stage3d-badge,.sf-in,.lens-orb,.wa-fab,.p-badge,.hero .kicker,
+    .hero-img .frame,.hero-specs svg,.coat-specs svg,.marquee-track,
+    .badge-spin svg,.scroll-cue i::after,.hero-img::before,
+    .hero-img::after,.hero-grid::before,.hero-grid::after,
+    .spatial::before,.spatial::after,#collection::after,
+    .clarity-knob::after,.stage3d-wrap::after,.builder::after,
+    .hero::before,.hero::after,.viewer3d::before,.quiz::before,
+    .personal::before,.q-card::before,.lens-panel::before){
+    animation-play-state:paused}
+</style>
 </body>
 </html>
