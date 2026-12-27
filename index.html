@@ -8516,6 +8516,7 @@ footer{background:
 <style>
 #scrollProgress{position:fixed;top:0;left:0;height:4px;width:100%;z-index:9999;pointer-events:none;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#2997ff,#bf5af2,#ff375f);border-radius:0 4px 4px 0}
 .sa-live{will-change:transform,opacity}
+.cine-live{will-change:transform,opacity,clip-path}
 @media (prefers-reduced-motion:reduce){#scrollProgress{display:none}}
 </style>
 <script>
@@ -8563,9 +8564,23 @@ footer{background:
   var heroImg=document.querySelector('.hero-img');
   var marquee=document.querySelector('.marquee');
 
+  /* ---- cinematic section transitions (inside removable v35 block) ----
+     Section backgrounds stay put (colour mixing / no hard lines intact);
+     only the inner .wrap content moves: clip-path frame reveal +
+     scale/rotateX/translate enter, gentle parallax, exit depth.
+     #personalised excluded: sticky 3D preview + snap box untouched. */
+  var cine=[];
+  document.querySelectorAll('section:not(#personalised) > .wrap').forEach(function(el){
+    cine.push({el:el,cur:0,top:0,h:0,done:false});
+  });
+  var heads=[];
+  document.querySelectorAll('.sec-head h2').forEach(function(el){
+    heads.push({el:el,cur:0,top:0,h:0,done:false});
+  });
+
   function measure(){
     var y=window.scrollY||0;
-    els.concat(depth).forEach(function(it){
+    els.concat(depth,cine,heads).forEach(function(it){
       var t=it.el.style.transform; it.el.style.transform='';
       var r=it.el.getBoundingClientRect();
       it.top=r.top+y; it.h=r.height; it.el.style.transform=t;
@@ -8631,6 +8646,50 @@ footer{background:
         d.el.style.transform='translateY('+(d.cur*d.amt).toFixed(1)+'px) rotate('+(d.cur*d.rot).toFixed(2)+'deg)';
       }
     }
+
+    /* cinematic enter/exit per section */
+    for(var c=0;c<cine.length;c++){
+      var ci=cine[c], cTop2=ci.top-y;
+      if(cTop2>vh+160||cTop2+ci.h<-160) continue;
+      var enter=clamp((vh-cTop2)/(vh*0.88));
+      var exit=clamp((vh*0.30-(cTop2+ci.h))/(vh*0.30));
+      var wantC=enter;
+      ci.cur+=(wantC-ci.cur)*0.11;
+      if(Math.abs(wantC-ci.cur)>0.002) unsettled=true; else ci.cur=wantC;
+      var ce=ease(ci.cur);
+      /* parallax: content drifts slower than the section frame */
+      var centre=clamp(((vh-(cTop2+ci.h/2))/(vh+ci.h))*2-1,-1,1);
+      if(ci.cur>=0.999&&exit<=0.001){
+        if(!ci.done){ci.el.style.transform='';ci.el.style.opacity='';ci.el.style.clipPath='';ci.el.classList.remove('cine-live');ci.done=true;}
+        /* keep a whisper of parallax only while section is crossing */
+        if(Math.abs(centre)>0.02&&cTop2<vh&&cTop2+ci.h>0){
+          ci.done=false; ci.el.classList.add('cine-live');
+          ci.el.style.transform='translateY('+(centre*-18).toFixed(1)+'px)';
+        }
+      }else{
+        ci.done=false; ci.el.classList.add('cine-live');
+        var insY=((1-ce)*96).toFixed(1), insX=((1-ce)*30).toFixed(1);
+        ci.el.style.clipPath='inset('+insY+'px '+insX+'px '+insY+'px '+insX+'px round '+((1-ce)*34).toFixed(1)+'px)';
+        ci.el.style.opacity=((0.18+0.82*ce)*(1-exit*0.38)).toFixed(3);
+        ci.el.style.transform='perspective(1200px) translateY('+(((1-ce)*84)+(centre*-18)-(exit*46)).toFixed(1)+'px) rotateX('+((1-ce)*4.5).toFixed(2)+'deg) scale('+(0.952+0.048*ce-exit*0.028).toFixed(4)+')';
+      }
+    }
+    /* heading line reveal: rises out of a clip mask */
+    for(var hd=0;hd<heads.length;hd++){
+      var hh=heads[hd], hTop=hh.top-y;
+      if(hTop>vh+120||hTop+hh.h<-120) continue;
+      var wantH=clamp((vh*0.92-hTop)/(vh*0.55));
+      hh.cur+=(wantH-hh.cur)*0.13;
+      if(Math.abs(wantH-hh.cur)>0.002) unsettled=true; else hh.cur=wantH;
+      var he=ease(hh.cur);
+      if(hh.cur>=0.999){
+        if(!hh.done){hh.el.style.transform='';hh.el.style.clipPath='';hh.done=true;}
+      }else{
+        hh.done=false;
+        hh.el.style.clipPath='inset('+((1-he)*102).toFixed(1)+'% -4% -12% -4%)';
+        hh.el.style.transform='translateY('+((1-he)*46).toFixed(1)+'px)';
+      }
+    }
     if(unsettled) request();
   }
   function request(){ if(!rafId) rafId=requestAnimationFrame(frame); }
@@ -8645,6 +8704,8 @@ footer{background:
   /* anything already on screen at load starts fully shown, not dimmed */
   var vh0=window.innerHeight||800, y0=window.scrollY||0;
   els.forEach(function(it){ if(it.top-y0<vh0*0.88){it.p=1;it.done=true;} });
+  cine.forEach(function(it){ if(it.top-y0<vh0*0.6){it.cur=1;} });
+  heads.forEach(function(it){ if(it.top-y0<vh0*0.88){it.cur=1;it.done=true;} });
   request();
   setTimeout(function(){measure();request();},900);
 })();
