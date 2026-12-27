@@ -67,7 +67,7 @@
           "value": "public, max-age=3600"
         }
       ],
-      "source": "/(robots.txt|sitemap.xml|google3d32a131bf50fad9.html)"
+      "source": "/(robots.txt|sitemap.xml|google3d32a131bf50fad9.html|favicon.svg|site.webmanifest)"
     },
     {
       "headers": [
@@ -77,6 +77,12 @@
         }
       ],
       "source": "/three.min.js"
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/favicon.ico",
+      "destination": "/favicon.svg"
     }
   ]
 }
