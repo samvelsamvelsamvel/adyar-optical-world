@@ -3915,6 +3915,52 @@
     max-height:var(--pers-h)!important;overflow-y:auto!important;
     overflow-x:hidden!important;overscroll-behavior:contain!important;
     align-self:start;flex:none;min-width:0}
+
+  /* v33: ONE option at a time (Sam: cut the big black box,
+     small box, scroll 1 by 1, 16 options must NOT all show
+     together). Each group is a full-height snap panel inside
+     the small fixed box (= 3D preview height); scrolling
+     inside snaps to the next single group. Box never moves
+     or grows; only options move up inside. CSS-guaranteed. */
+  #persOptionsBox{scroll-snap-type:y mandatory!important;padding:0!important;
+    position:relative;scrollbar-width:none}
+  #persOptionsBox::-webkit-scrollbar{width:0;height:0}
+  .p-options-head{position:sticky;top:0;z-index:5;height:46px;
+    margin:0 0 -46px!important;padding:9px 14px!important;box-sizing:border-box;
+    display:flex;align-items:center;gap:10px;color:#fff;font-weight:800;
+    background:linear-gradient(180deg,rgba(14,14,22,.97),rgba(14,14,22,.85) 72%,rgba(14,14,22,0))}
+  .p-options-head b{font-size:.95rem}
+  .p-opt-count{margin-left:auto;background:rgba(100,210,255,.18);color:#9be1ff;
+    border:1px solid rgba(100,210,255,.5);border-radius:99px;padding:4px 11px;
+    font-size:.8rem;font-weight:800;white-space:nowrap}
+  .p-opt-nav{display:flex;gap:6px}
+  .p-opt-nav button{width:34px;height:30px;border-radius:99px;cursor:pointer;
+    background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);
+    color:#fff;font-size:1rem;font-weight:800;line-height:1;padding:0}
+  .p-opt-nav button:disabled{opacity:.3;cursor:default}
+  #persOptionsBox .p-controls{display:block!important;padding:0!important;margin:0!important}
+  #persOptionsBox .p-group{height:var(--pers-h)!important;
+    min-height:var(--pers-h)!important;max-height:var(--pers-h)!important;
+    scroll-snap-align:start;scroll-snap-stop:always;box-sizing:border-box;
+    margin:0!important;padding:58px 22px 20px!important;border:0!important;
+    border-radius:0!important;display:flex;flex-direction:column;justify-content:center;
+    overflow:hidden;background:radial-gradient(90% 80% at 50% 30%,rgba(100,210,255,.10),transparent 70%)}
+  #persOptionsBox .p-label{font-size:1.06rem;margin-bottom:16px}
+  #persOptionsBox .p-opts{gap:10px;max-width:780px}
+  #persOptionsBox .p-opt{padding:11px 18px;font-size:.95rem;min-height:44px}
+  #persOptionsBox .p-swatch{width:62px;font-size:.68rem}
+  #persOptionsBox .p-swatch i{width:42px;height:42px}
+  #persOptionsBox .p-input{width:100%;max-width:520px;box-sizing:border-box}
+  .builder>.p-summary{margin-top:2px;padding:18px;border-radius:20px}
+  @media(max-width:560px){
+    #persOptionsBox .p-group{padding:54px 16px 16px!important}
+    #persOptionsBox .p-label{font-size:.98rem;margin-bottom:13px}
+    #persOptionsBox .p-opts{gap:8px}
+    #persOptionsBox .p-opt{padding:9px 14px;font-size:.88rem;min-height:40px}
+    #persOptionsBox .p-swatch{width:58px}
+    #persOptionsBox .p-swatch i{width:38px;height:38px}
+    .p-options-head b{font-size:.88rem}
+  }
 </style>
 <style id="visit-pink-red">
 .visit{background:
@@ -4350,7 +4396,7 @@
       </div>
 
       <div class="p-options-box" id="persOptionsBox" style="height:280px;max-height:280px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain" role="region" aria-label="Personalising options — scroll inside this box" tabindex="0">
-        <div class="p-options-head"><b>Choose your options</b><span>Scroll inside this box ↓</span></div>
+        <div class="p-options-head"><b>Choose your options</b><span class="p-opt-count" id="persOptCount" aria-live="polite">1 / 16</span><span class="p-opt-nav"><button type="button" id="persOptPrev" aria-label="Previous option">↑</button><button type="button" id="persOptNext" aria-label="Next option">↓</button></span></div>
       <div class="p-controls">
 <div class="p-group"><span class="p-label"><b>1</b> Your face shape <small>— we suggest the frame</small></span><div class="p-opts" data-p-group="face"><button type="button" class="p-opt" data-p-val="Round">Round</button><button type="button" class="p-opt" data-p-val="Square">Square</button><button type="button" class="p-opt on" data-p-val="Oval">Oval</button><button type="button" class="p-opt" data-p-val="Heart">Heart</button><button type="button" class="p-opt" data-p-val="Diamond">Diamond</button><button type="button" class="p-opt" data-p-val="Oblong">Oblong</button></div></div>
 <div class="p-group"><span class="p-label"><b>2</b> Frame shape</span><div class="p-opts" data-p-group="shape"><button type="button" class="p-opt" data-p-val="Rectangle">Rectangle</button><button type="button" class="p-opt" data-p-val="Round">Round</button><button type="button" class="p-opt on" data-p-val="Cat-Eye">Cat-Eye</button><button type="button" class="p-opt" data-p-val="Soft Oval">Soft Oval</button><button type="button" class="p-opt" data-p-val="Aviator">Aviator</button><button type="button" class="p-opt" data-p-val="Wayfarer">Wayfarer</button><button type="button" class="p-opt" data-p-val="Hexagon">Hexagon</button></div></div>
@@ -4368,13 +4414,13 @@
 <div class="p-group"><span class="p-label"><b>14</b> Main use</span><div class="p-opts" data-p-group="use"><button type="button" class="p-opt" data-p-val="Student">Student</button><button type="button" class="p-opt on" data-p-val="Office / Screen">Office / Screen</button><button type="button" class="p-opt" data-p-val="Driving">Driving</button><button type="button" class="p-opt" data-p-val="Reading">Reading</button><button type="button" class="p-opt" data-p-val="Sports">Sports</button><button type="button" class="p-opt" data-p-val="All Day">All Day</button></div></div>
 <div class="p-group"><span class="p-label"><b>15</b> Budget</span><div class="p-opts" data-p-group="budget"><button type="button" class="p-opt" data-p-val="Under ₹2,000">Under ₹2,000</button><button type="button" class="p-opt on" data-p-val="₹2,000–₹5,000">₹2,000–₹5,000</button><button type="button" class="p-opt" data-p-val="₹5,000–₹12,000">₹5,000–₹12,000</button><button type="button" class="p-opt" data-p-val="₹12,000+ Premium">₹12,000+ Premium</button></div></div>
 <div class="p-group"><span class="p-label"><b>16</b> Extras <small>— tap any, many allowed</small></span><div class="p-opts" data-p-group="extras" data-p-multi="1"><button type="button" class="p-opt on" data-p-val="Hard Case">Hard Case</button><button type="button" class="p-opt" data-p-val="Cleaning Kit">Cleaning Kit</button><button type="button" class="p-opt" data-p-val="Anti-Fog Spray">Anti-Fog Spray</button><button type="button" class="p-opt" data-p-val="Microfibre Cloth">Microfibre Cloth</button><button type="button" class="p-opt" data-p-val="Spare Nose Pads">Spare Nose Pads</button></div></div>
+      </div>
+      </div>
         <div class="p-summary">
           <p id="persSummary"></p>
           <button type="button" class="btn btn-wa" id="persWa"><svg viewBox="0 0 448 512" aria-hidden="true"><path d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7-1.4-2.7-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.7-.2-8.1-.2-12.5-.2-4.4 0-11.7 1.4-17.1 8.1-5.6 6.7-21.3 20.8-21.3 50.7s21.9 58.9 25 63c3.1 4.1 43.1 65.8 104.4 92.3 14.6 6.3 26 10.1 34.9 13.1 14.7 4.7 28 4 38.6 2.4 11.8-1.8 36.4-14.9 41.5-29.2 5.1-14.4 5.1-26.7 3.6-29.2-1.5-2.6-5.6-4.1-11.1-6.9z"/></svg> Send My Style on WhatsApp</button>
           <a class="p-book" href="#visit">Or book a free eye test first →</a>
         </div>
-      </div>
-      </div>
     </div>
 
     <div class="not-satisfied reveal">
@@ -8383,54 +8429,38 @@ footer{background:
   border:1px solid rgba(255,255,255,.55)}
 .sf-meta span{color:#d7d7e2}
 
-/* v30/v31: Personalised Styles layout. Sam corrected: options
-   box must be the SAME SIZE as the Live 3D Preview stage — a
-   small box below it, same width, same height as #persStage,
-   with lots of options inside that scroll inside the box.
-   Height mirrors the stage exactly (same clamp + breakpoints)
-   and a small script syncs it to the stage's rendered height
-   on resize, so they stay equal on phone and Mac. */
+/* v33 tail: one option at a time — see head CSS. This block
+   only keeps the small fixed box look; no grid, no long box. */
 .builder{min-width:0}
 .p-preview{min-width:0}
 .p-options-box{width:100%;max-width:100%;min-width:0;box-sizing:border-box;
-  height:clamp(320px,44svh,440px);min-height:320px;
-  overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
-  -webkit-overflow-scrolling:touch;scroll-padding-top:64px;
   border-radius:26px;border:1.5px solid rgba(100,210,255,.45);
-  background:linear-gradient(165deg,rgba(100,210,255,.10),rgba(255,46,126,.08) 55%,rgba(255,255,255,.04));
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),inset 0 -28px 34px -28px rgba(0,0,0,.65);
-  padding:0 16px 18px;scrollbar-width:thin;
-  scrollbar-color:rgba(100,210,255,.65) rgba(255,255,255,.08)}
-.p-options-box::-webkit-scrollbar{width:8px}
-.p-options-box::-webkit-scrollbar-track{background:rgba(255,255,255,.06);border-radius:99px}
-.p-options-box::-webkit-scrollbar-thumb{background:rgba(100,210,255,.6);border-radius:99px}
+  background:linear-gradient(165deg,#171722,rgba(255,46,126,.10) 130%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
 .p-options-box:focus-visible{outline:2px solid #64d2ff;outline-offset:3px}
-.p-options-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;
-  justify-content:space-between;gap:12px;margin:0 -16px 14px;padding:14px 18px 12px;
-  background:linear-gradient(180deg,#191923 78%,rgba(25,25,35,0));
-  color:#fff;font-weight:800}
-.p-options-head span{color:#64d2ff;font-size:.8rem;font-weight:800;white-space:nowrap;
-  animation:p-scroll-hint 1.8s ease-in-out infinite}
-@keyframes p-scroll-hint{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
-.p-options-box .p-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:14px;align-content:start;padding:0;min-width:0}
-.p-options-box .p-group{min-width:0;box-sizing:border-box;margin:0;padding:14px;
-  border-radius:18px;border:1px solid rgba(255,255,255,.16);
-  background:rgba(255,255,255,.055)}
-.p-options-box .p-summary{grid-column:1/-1;margin-top:2px}
-@media(max-width:880px){
-  .p-options-box{height:320px;min-height:320px;padding:0 12px 14px;border-radius:22px}
-  .p-options-head{margin:0 -12px 12px;padding:12px 14px 10px}
-  .p-options-box .p-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-  .p-options-box .p-group{padding:12px;border-radius:16px}
-}
-@media(max-width:560px){
-  .p-options-box{height:280px;min-height:280px}
-  .p-options-head b{font-size:.95rem}
-  .p-options-head span{font-size:.72rem}
-  .p-options-box .p-group{padding:11px}
-}
-@media(prefers-reduced-motion:reduce){.p-options-head span{animation:none}}
+@media(max-width:880px){.p-options-box{border-radius:22px}}
 </style>
+<script>
+(function(){
+  var box=document.getElementById('persOptionsBox');
+  var count=document.getElementById('persOptCount');
+  var prev=document.getElementById('persOptPrev');
+  var next=document.getElementById('persOptNext');
+  if(!box||!count)return;
+  var total=box.querySelectorAll('.p-group').length||16;
+  function idx(){var h=box.clientHeight||1;return Math.max(0,Math.min(total-1,Math.round(box.scrollTop/h)));}
+  function paint(){var i=idx();count.textContent=(i+1)+' / '+total;
+    if(prev)prev.disabled=(i<=0);if(next)next.disabled=(i>=total-1);}
+  var tick=false;
+  box.addEventListener('scroll',function(){if(!tick){tick=true;
+    requestAnimationFrame(function(){tick=false;paint();});}},{passive:true});
+  function go(d){var h=box.clientHeight||1;
+    var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    box.scrollTo({top:(idx()+d)*h,behavior:reduce?'auto':'smooth'});}
+  if(prev)prev.addEventListener('click',function(){go(-1);});
+  if(next)next.addEventListener('click',function(){go(1);});
+  paint();
+})();
+</script>
 </body>
 </html>
