@@ -8515,7 +8515,7 @@ footer{background:
 <!-- v35-scroll-anim: full scroll animation (Sam) — removable: delete this whole block -->
 <style>
 #scrollProgress{position:fixed;top:0;left:0;height:4px;width:100%;z-index:9999;pointer-events:none;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#2997ff,#bf5af2,#ff375f);border-radius:0 4px 4px 0}
-.sa-live{will-change:transform,opacity}
+.sa-live{will-change:transform}
 .cine-live{will-change:transform,opacity}
 @media (prefers-reduced-motion:reduce){#scrollProgress{display:none}}
 /* --- Spatial & 3D + Premium UI (removable with v35 block) --- */
@@ -8605,7 +8605,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
     depth.push({el:el,amt:[58,-40,48,-64][i%4],rot:[2.6,-2.2,2,-2.8][i%4],sc:[1.03,.965,1.015,.95][i%4],tx:0,ty:0,ctx:0,cty:0,top:0,h:0,cur:0});
   });
   document.querySelectorAll('.hero-ghost,.clarity-ghost,.p-ghost').forEach(function(el){
-    depth.push({el:el,amt:0,rot:0,ghost:true,top:0,h:0,cur:0});
+    depth.push({el:el,amt:0,rot:0,ghost:true,tx:0,ty:0,ctx:0,cty:0,top:0,h:0,cur:0});
   });
   var heroGrid=document.querySelector('.hero-grid');
   var heroImg=document.querySelector('.hero-img');
@@ -8626,12 +8626,10 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
   });
 
   function measure(){
-    var y=window.scrollY||0;
-    els.concat(depth,cine,heads).forEach(function(it){
-      var t=it.el.style.transform; it.el.style.transform='';
-      var r=it.el.getBoundingClientRect();
-      it.top=r.top+y; it.h=r.height; it.el.style.transform=t;
-    });
+    var y=window.scrollY||0, all=els.concat(depth,cine,heads);
+    all.forEach(function(it){it._t=it.el.style.transform;it.el.style.transform='';});
+    all.forEach(function(it){var r=it.el.getBoundingClientRect();it.top=r.top+y;it.h=r.height;});
+    all.forEach(function(it){it.el.style.transform=it._t;it.applied=-1;});
   }
 
   var rafId=0, lastY=window.scrollY||0, vel=0, heroP=0;
@@ -8646,17 +8644,20 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
     /* hero exit: copy rises/fades, photo rotates away in 3D */
     var hp=clamp(y/(vh*0.95)); heroP+=(hp-heroP)*0.14;
     if(Math.abs(hp-heroP)>0.002) unsettled=true; else heroP=hp;
-    if(heroGrid){
-      heroGrid.style.transform='translateY('+(-heroP*90).toFixed(1)+'px) scale('+(1-heroP*0.06).toFixed(4)+')';
-      heroGrid.style.opacity=(1-heroP*0.55).toFixed(3);
-    }
-    if(heroImg){
-      heroImg.style.transform='perspective(1100px) rotateY('+(heroP*16).toFixed(2)+'deg) rotate('+(heroP*3).toFixed(2)+'deg) translateY('+(heroP*60).toFixed(1)+'px) scale('+(1-heroP*0.08).toFixed(4)+')';
+    if(Math.abs(heroP-(frame._hp===undefined?-1:frame._hp))>0.0005){
+      frame._hp=heroP;
+      if(heroGrid){
+        heroGrid.style.transform='translateY('+(-heroP*90).toFixed(1)+'px) scale('+(1-heroP*0.06).toFixed(4)+')';
+        heroGrid.style.opacity=(1-heroP*0.55).toFixed(3);
+      }
+      if(heroImg){
+        heroImg.style.transform='perspective(1100px) rotateY('+(heroP*16).toFixed(2)+'deg) rotate('+(heroP*3).toFixed(2)+'deg) translateY('+(heroP*60).toFixed(1)+'px) scale('+(1-heroP*0.08).toFixed(4)+')';
+      }
     }
     /* marquee leans with scroll speed, settles flat */
     if(marquee){
       var sk=Math.max(-2.4,Math.min(2.4,vel*0.045));
-      marquee.style.transform='skewY('+sk.toFixed(2)+'deg)';
+      if(Math.abs(sk-(frame._sk||0))>0.02){frame._sk=sk;marquee.style.transform='skewY('+sk.toFixed(2)+'deg)';}
     }
 
     for(var i=0;i<els.length;i++){
@@ -8668,8 +8669,10 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
       var raw=clamp((vh*0.94-top)/(vh*0.72));
       var stag=it.idx*it.step;
       var want=clamp((raw-stag)/Math.max(0.2,1-stag));
-      it.p+=(want-it.p)*0.15;
+      it.p+=(want-it.p)*0.19;
       if(Math.abs(want-it.p)>0.002) unsettled=true; else it.p=want;
+      if(Math.abs(it.p-(it.applied===undefined?-1:it.applied))<0.0008) continue;
+      it.applied=it.p;
       var e=ease(it.p);
       if(it.p>=0.999){
         if(!it.done){it.el.style.transform='';it.el.style.opacity='';it.el.classList.remove('sa-live');it.done=true;}
@@ -8685,13 +8688,15 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
       if(cTop>vh+160||cTop+d.h<-160) continue;
       /* -1 (below) .. 1 (above) as it crosses the viewport */
       var prog=clamp(((vh-(cTop+d.h/2))/(vh+d.h))*2-1,-1,1);
-      d.cur+=(prog-d.cur)*0.12;
+      d.cur+=(prog-d.cur)*0.16;
       if(Math.abs(prog-d.cur)>0.003) unsettled=true; else d.cur=prog;
+      if(!d.ghost&&(Math.abs(d.tx-d.ctx)>0.05||Math.abs(d.ty-d.cty)>0.05)) unsettled=true;
+      if(Math.abs(d.cur-(d.applied===undefined?-9:d.applied))<0.001&&Math.abs(d.tx-d.ctx)<0.06&&Math.abs(d.ty-d.cty)<0.06) continue;
+      d.applied=d.cur;
       if(d.ghost){
         d.el.style.transform='scale('+(0.92+0.16*((d.cur+1)/2)).toFixed(4)+')';
       }else{
-        d.ctx+=(d.tx-d.ctx)*0.14; d.cty+=(d.ty-d.cty)*0.14;
-        if(Math.abs(d.tx-d.ctx)>0.05||Math.abs(d.ty-d.cty)>0.05) unsettled=true;
+        d.ctx+=(d.tx-d.ctx)*0.18; d.cty+=(d.ty-d.cty)*0.18;
         d.el.style.transform='perspective(1200px) translateY('+(d.cur*d.amt).toFixed(1)+'px) rotate('+(d.cur*d.rot).toFixed(2)+'deg) rotateY('+(d.cur*7+d.ctx).toFixed(2)+'deg) rotateX('+d.cty.toFixed(2)+'deg) scale('+(d.sc+Math.abs(d.ctx)*0.0015).toFixed(4)+')';
       }
     }
@@ -8703,19 +8708,17 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
       var enter=clamp((vh-cTop2)/(vh*0.88));
       var exit=clamp((vh*0.30-(cTop2+ci.h))/(vh*0.30));
       var wantC=enter;
-      ci.cur+=(wantC-ci.cur)*0.11;
+      ci.cur+=(wantC-ci.cur)*0.15;
       if(Math.abs(wantC-ci.cur)>0.002) unsettled=true; else ci.cur=wantC;
       var ce=ease(ci.cur);
       /* parallax: content drifts slower than the section frame */
       var centre=clamp(((vh-(cTop2+ci.h/2))/(vh+ci.h))*2-1,-1,1);
       if(ci.cur>=0.999&&exit<=0.001){
-        if(!ci.done){ci.el.style.transform='';ci.el.style.opacity='';ci.el.style.clipPath='';ci.el.classList.remove('cine-live');ci.done=true;}
-        /* keep a whisper of parallax only while section is crossing */
-        if(Math.abs(centre)>0.02&&cTop2<vh&&cTop2+ci.h>0){
-          ci.done=false; ci.el.classList.add('cine-live');
-          ci.el.style.transform='translateY('+(centre*-18).toFixed(1)+'px)';
-        }
+        if(!ci.done){ci.el.style.transform='';ci.el.style.opacity='';ci.el.classList.remove('cine-live');ci.done=true;ci.applied=-1;}
+      }else if(Math.abs(ci.cur-(ci.applied===undefined?-1:ci.applied))<0.0008&&Math.abs(exit-(ci.appliedExit||0))<0.0008){
+        /* settled mid-state: no style writes this frame */
       }else{
+        ci.applied=ci.cur; ci.appliedExit=exit;
         ci.done=false; ci.el.classList.add('cine-live');
         /* v36: no clip-path frame - its straight inset edge read as a border line at section seams */
         ci.el.style.opacity=((0.18+0.82*ce)*(1-exit*0.38)).toFixed(3);
@@ -8727,14 +8730,16 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
       var hh=heads[hd], hTop=hh.top-y;
       if(hTop>vh+120||hTop+hh.h<-120) continue;
       var wantH=clamp((vh*0.92-hTop)/(vh*0.55));
-      hh.cur+=(wantH-hh.cur)*0.13;
+      hh.cur+=(wantH-hh.cur)*0.17;
       if(Math.abs(wantH-hh.cur)>0.002) unsettled=true; else hh.cur=wantH;
+      if(Math.abs(hh.cur-(hh.applied===undefined?-1:hh.applied))<0.0008) continue;
+      hh.applied=hh.cur;
       var he=ease(hh.cur);
       if(hh.cur>=0.999){
-        if(!hh.done){hh.el.style.transform='';hh.el.style.clipPath='';hh.done=true;}
+        if(!hh.done){hh.el.style.transform='';hh.el.style.opacity='';hh.done=true;}
       }else{
         hh.done=false;
-        hh.el.style.clipPath='inset('+((1-he)*102).toFixed(1)+'% -4% -12% -4%)';
+        hh.el.style.opacity=(0.15+0.85*he).toFixed(3);
         hh.el.style.transform='translateY('+((1-he)*46).toFixed(1)+'px)';
       }
     }
@@ -8879,6 +8884,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
 #coatings{background:
   radial-gradient(70% 300px at 14% 380px,rgba(100,210,255,.10),transparent 70%),
   linear-gradient(180deg,#f5f5f7 0px,#f5f5f7 42px,#f4f5f7 84px,#f3f5f8 126px,#f3f5f8 168px,#f2f4f9 210px,#f0f4fa 252px,#f0f4fa 294px,#eff4fb 336px,#eef4fb 378px,#eef4fb 420px,#eef4fb 50%,#f5f5f7 100%)}
+body.is-scrolling .sa-mesh,body.is-scrolling .sa-blob,body.is-scrolling .sa-ring{animation-play-state:paused!important}
 </style>
 </body>
 </html>
