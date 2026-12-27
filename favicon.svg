@@ -1,13 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192" role="img" aria-label="Adyar Optical World">
+  <!-- Exact opening-animation logo (#opGlasses in index.html), unchanged:
+       same shapes, same gradients, same stroke. Only placed centred
+       on the opener's dark background so it reads as a favicon. -->
   <defs>
-    <linearGradient id="lens" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#38bdf8"/>
-      <stop offset="0.55" stop-color="#2563eb"/>
-      <stop offset="1" stop-color="#7b2ff7"/>
+    <linearGradient id="opBg" x1="0" y1="0" x2="0.45" y2="1">
+      <stop offset="0" stop-color="#241040"/>
+      <stop offset="0.55" stop-color="#0b0b14"/>
+      <stop offset="1" stop-color="#180a30"/>
+    </linearGradient>
+    <linearGradient id="opGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffb59e"/><stop offset=".3" stop-color="#ff8fb8"/>
+      <stop offset=".55" stop-color="#c4b5fd"/><stop offset=".8" stop-color="#7dd3fc"/>
+      <stop offset="1" stop-color="#6ee7c8"/>
+    </linearGradient>
+    <linearGradient id="opLens" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff8fb8"/><stop offset=".5" stop-color="#7b2ff7"/>
+      <stop offset="1" stop-color="#00c2d1"/>
     </linearGradient>
   </defs>
-  <rect width="192" height="192" rx="42" fill="#050507"/>
-  <ellipse cx="96" cy="96" rx="68" ry="42" fill="none" stroke="#ffffff" stroke-width="13"/>
-  <ellipse cx="96" cy="96" rx="42" ry="24" fill="url(#lens)"/>
-  <ellipse cx="82" cy="86" rx="14" ry="7" fill="#ffffff" opacity="0.75"/>
+  <rect width="192" height="192" rx="42" fill="url(#opBg)"/>
+  <g transform="translate(8 54.75) scale(0.55)">
+    <rect x="34" y="42" width="104" height="72" rx="30" fill="url(#opLens)" opacity="0.5"/>
+    <rect x="182" y="42" width="104" height="72" rx="30" fill="url(#opLens)" opacity="0.5"/>
+    <g fill="none" stroke="url(#opGrad)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="34" y="42" width="104" height="72" rx="30"/>
+      <rect x="182" y="42" width="104" height="72" rx="30"/>
+      <path d="M138 62 Q160 44 182 62"/>
+      <path d="M34 58 L8 40 M286 58 L312 40"/>
+    </g>
+  </g>
 </svg>
