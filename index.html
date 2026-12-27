@@ -7080,6 +7080,9 @@ function startViewer() {
       if (ticking) return; ticking = true;
       requestAnimationFrame(function () {
         ticking = false;
+        /* v37: v35 scroll-anim owns the hero exit; two writers fighting
+           over heroGrid transform/opacity was scroll jitter on Mac */
+        if (document.body.classList.contains('sa-on')) return;
         var y = window.scrollY || 0;
         if (Math.abs(y - heroScroll.lastY) < 1) return;
         heroScroll.lastY = y;
@@ -8569,8 +8572,12 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
 <script>
 (function(){
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var bar=document.createElement('div'); bar.id='scrollProgress'; bar.setAttribute('aria-hidden','true');
-  document.body.appendChild(bar);
+  /* v37: reuse the existing progress bar (older script owns/writes it);
+     creating a second #scrollProgress meant two bars writing per frame */
+  var bar=document.getElementById('scrollProgress'), ownBar=false;
+  if(!bar){bar=document.createElement('div');bar.id='scrollProgress';
+    bar.setAttribute('aria-hidden','true');document.body.appendChild(bar);ownBar=true;}
+  document.body.classList.add('sa-on');
   function clamp(v,lo,hi){lo=(lo===undefined?0:lo);hi=(hi===undefined?1:hi);return v<lo?lo:v>hi?hi:v}
   function ease(p){return 1-Math.pow(1-p,3)}
 
@@ -8637,12 +8644,12 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
     rafId=0;
     var vh=window.innerHeight||800, y=window.scrollY||0;
     var doc=document.documentElement, max=doc.scrollHeight-vh;
-    bar.style.transform='scaleX('+(max>0?clamp(y/max):0)+')';
+    if(ownBar) bar.style.transform='scaleX('+(max>0?clamp(y/max):0)+')';
     vel+=( (y-lastY)-vel )*0.18; lastY=y;
     var unsettled=Math.abs(vel)>0.4;
 
     /* hero exit: copy rises/fades, photo rotates away in 3D */
-    var hp=clamp(y/(vh*0.95)); heroP+=(hp-heroP)*0.14;
+    var hp=clamp(y/(vh*0.95)); heroP+=(hp-heroP)*0.18;
     if(Math.abs(hp-heroP)>0.002) unsettled=true; else heroP=hp;
     if(Math.abs(heroP-(frame._hp===undefined?-1:frame._hp))>0.0005){
       frame._hp=heroP;
@@ -8669,7 +8676,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
       var raw=clamp((vh*0.94-top)/(vh*0.72));
       var stag=it.idx*it.step;
       var want=clamp((raw-stag)/Math.max(0.2,1-stag));
-      it.p+=(want-it.p)*0.19;
+      it.p+=(want-it.p)*0.24;
       if(Math.abs(want-it.p)>0.002) unsettled=true; else it.p=want;
       if(Math.abs(it.p-(it.applied===undefined?-1:it.applied))<0.0008) continue;
       it.applied=it.p;
@@ -8688,7 +8695,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
       if(cTop>vh+160||cTop+d.h<-160) continue;
       /* -1 (below) .. 1 (above) as it crosses the viewport */
       var prog=clamp(((vh-(cTop+d.h/2))/(vh+d.h))*2-1,-1,1);
-      d.cur+=(prog-d.cur)*0.16;
+      d.cur+=(prog-d.cur)*0.2;
       if(Math.abs(prog-d.cur)>0.003) unsettled=true; else d.cur=prog;
       if(!d.ghost&&(Math.abs(d.tx-d.ctx)>0.05||Math.abs(d.ty-d.cty)>0.05)) unsettled=true;
       if(Math.abs(d.cur-(d.applied===undefined?-9:d.applied))<0.001&&Math.abs(d.tx-d.ctx)<0.06&&Math.abs(d.ty-d.cty)<0.06) continue;
@@ -8708,7 +8715,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
       var enter=clamp((vh-cTop2)/(vh*0.88));
       var exit=clamp((vh*0.30-(cTop2+ci.h))/(vh*0.30));
       var wantC=enter;
-      ci.cur+=(wantC-ci.cur)*0.15;
+      ci.cur+=(wantC-ci.cur)*0.2;
       if(Math.abs(wantC-ci.cur)>0.002) unsettled=true; else ci.cur=wantC;
       var ce=ease(ci.cur);
       /* parallax: content drifts slower than the section frame */
@@ -8720,8 +8727,10 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
       }else{
         ci.applied=ci.cur; ci.appliedExit=exit;
         ci.done=false; ci.el.classList.add('cine-live');
-        /* v36: no clip-path frame - its straight inset edge read as a border line at section seams */
-        ci.el.style.opacity=((0.18+0.82*ce)*(1-exit*0.38)).toFixed(3);
+        /* v36: no clip-path frame - its straight inset edge read as a border line at section seams
+           v37: no opacity on the huge section wrap either - opacity<1 forces a
+           full-section offscreen composite every frame; children still fade in */
+        if(ci.el.style.opacity) ci.el.style.opacity='';
         ci.el.style.transform='perspective(1200px) translateY('+(((1-ce)*84)+(centre*-18)-(exit*46)).toFixed(1)+'px) rotateX('+((1-ce)*4.5).toFixed(2)+'deg) scale('+(0.952+0.048*ce-exit*0.028).toFixed(4)+')';
       }
     }
@@ -8730,7 +8739,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
       var hh=heads[hd], hTop=hh.top-y;
       if(hTop>vh+120||hTop+hh.h<-120) continue;
       var wantH=clamp((vh*0.92-hTop)/(vh*0.55));
-      hh.cur+=(wantH-hh.cur)*0.17;
+      hh.cur+=(wantH-hh.cur)*0.22;
       if(Math.abs(wantH-hh.cur)>0.002) unsettled=true; else hh.cur=wantH;
       if(Math.abs(hh.cur-(hh.applied===undefined?-1:hh.applied))<0.0008) continue;
       hh.applied=hh.cur;
@@ -8885,6 +8894,19 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
   radial-gradient(70% 300px at 14% 380px,rgba(100,210,255,.10),transparent 70%),
   linear-gradient(180deg,#f5f5f7 0px,#f5f5f7 42px,#f4f5f7 84px,#f3f5f8 126px,#f3f5f8 168px,#f2f4f9 210px,#f0f4fa 252px,#f0f4fa 294px,#eff4fb 336px,#eef4fb 378px,#eef4fb 420px,#eef4fb 50%,#f5f5f7 100%)}
 body.is-scrolling .sa-mesh,body.is-scrolling .sa-blob,body.is-scrolling .sa-ring{animation-play-state:paused!important}
+</style>
+<style>
+/* v37 lag fix: pause remaining paint-animating loops while scrolling
+   (they resume 140ms after scroll stops - look unchanged at rest),
+   cursor glow fully off while scrolling, cine layer transform-only,
+   hero photo filter dropped so its 3D exit composites cleanly */
+body.is-scrolling :is(.grad-text,.slot.on,.p-opt.on,.clarity-knob,
+  .open-now.is-open i,.demo-pill,.kicker i,.eyebrow::before,.hero-chip i,
+  .badge-spin,.float-frame .ff-in,.sf-in,.p-ghost,.lens-orb){
+  animation-play-state:paused!important}
+body.is-scrolling .cursor-glow{opacity:0!important}
+.cine-live{will-change:transform}
+.hero-img img{filter:none}
 </style>
 </body>
 </html>
