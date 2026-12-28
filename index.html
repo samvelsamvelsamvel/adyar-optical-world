@@ -7715,35 +7715,6 @@ function startViewer() {
     kindEl.textContent = tile.dataset.brandKind + ' · Available in store';
     descEl.textContent = tile.dataset.brandDesc;
     waBtn.textContent = 'Ask About ' + tile.dataset.brand + ' on WhatsApp';
-    if (animate && !reduced) {
-      /* restart the swap/pick animations reliably: removing
-         and re-adding a class within one frame often never
-         restarts the animation (the browser sees no change
-         between paints), which made taps feel dead at
-         random. Two frames guarantees a paint in between —
-         still no forced synchronous layout on tap. */
-      var token = ++selectToken;
-      textEl.classList.remove('brand-swap');
-      clearPicks(tile);
-      requestAnimationFrame(function(){
-        requestAnimationFrame(function(){
-          if (token !== selectToken) return;
-          textEl.classList.add('brand-swap');
-          /* while the entrance is still playing it is the
-             tile's animation; adding the pick class then
-             would let it fire late, when .done lands */
-          if (wall.classList.contains('done'))
-            tile.classList.add('just-picked');
-          /* retire both classes once they have played, so
-             nothing is left armed to replay on its own */
-          pickTimer = setTimeout(function(){
-            if (token !== selectToken) return;
-            tile.classList.remove('just-picked');
-            textEl.classList.remove('brand-swap');
-          }, 800);
-        });
-      });
-    }
   }
 
   tiles.forEach(function(tile){
@@ -7772,42 +7743,8 @@ function startViewer() {
           if (!firstVisible) firstVisible = t;
         }
       });
-      /* newly shown tiles rise in with a stagger instead of
-         popping; class + inline delay are cleaned up after,
-         so nothing lingers to affect hover/tap animations.
-         Clearing every tile first (not just the shown ones)
-         stops a previously tapped tile restarting its pick
-         animation when this filter re-displays it, and the
-         timer is replaced, not stacked, so a stale cleanup
-         can never strip a newer run mid-animation. */
-      /* select first, so its cleanup cannot strip the
-         filter delays set below; the first visible tile
-         then rises with the group instead of popping */
       if (current && current.classList.contains('hide')) select(firstVisible, true);
-      clearTileAnims();
-      clearTimeout(filterTimer);
-      /* before .done the entrance is already animating
-         these tiles; a filter rise on top would fire a
-         second time when .done lands */
-      if (!reduced && wall.classList.contains('done')) {
-        var filterToken = ++filterSeq;
-        shown.forEach(function(t, i){
-          t.style.animationDelay = (i * 55) + 'ms'; /* v42 */
-        });
-        requestAnimationFrame(function(){
-          requestAnimationFrame(function(){
-            if (filterToken !== filterSeq) return;
-            shown.forEach(function(t){ t.classList.add('filter-in'); });
-            filterTimer = setTimeout(function(){
-              if (filterToken !== filterSeq) return;
-              shown.forEach(function(t){
-                t.classList.remove('filter-in');
-                t.style.removeProperty('animation-delay');
-              });
-            }, 520 + shown.length * 55 + 80); /* v42 */
-          });
-        });
-      }
+      clearTileAnims(); /* v43: tiles static - no filter bounce */
     });
   });
 
@@ -7819,82 +7756,10 @@ function startViewer() {
     else window.open('https://wa.me/919841650091?text=' + encodeURIComponent(msg), '_blank', 'noopener');
   });
 
-  /* Staggered float-in, ONCE per page load:
-     · starts only once the wall is actually on screen
-       (its top inside the lower 90% of the viewport),
-       never 160px early — a fast scroll or a nav jump
-       used to finish it before it was seen;
-     · a short dwell check before starting: if a fast
-       fling carries the wall past the viewport within
-       ~140ms, the one play is NOT spent unseen — it
-       stays armed and plays when you scroll back to it;
-     · once it has played, the observer disconnects and
-       .in is never removed, so scrolling away and back
-       (or a layout shift nudging the wall out and in)
-       can never auto-play it a second time;
-     · .done (which retires the entrance so filtering
-       never replays the stagger) is timed to the real
-       end of the bounce-one-by-one entrance (v14 CSS)
-       — 0.56s + 10 x 55ms stagger (v42) — and waits if the
-       tab is hidden, so it can never cancel the
-       entrance unseen. */
-  var ENTRANCE_MS = 560 + 10 * 55 + 80; /* v42 quick brands: was 950+10*220 (3.15s) */
-  var wallState = 'armed'; /* armed -> playing -> shown (never back) */
-  var doneTimer = 0;
-  var playIo = null;
-  function finishEntrance(){
-    if (document.hidden) {
-      document.addEventListener('visibilitychange', function onVis(){
-        if (document.hidden) return;
-        document.removeEventListener('visibilitychange', onVis);
-        finishEntrance();
-      });
-      return;
-    }
-    if (wallState !== 'playing') return;
-    wallState = 'shown';
-    wall.classList.add('done');
-  }
-  function showWall(){
-    if (wallState !== 'armed') return;
-    wallState = 'playing';
-    if (playIo) { playIo.disconnect(); playIo = null; }
-    wall.classList.add('in');
-    if (reduced) { wallState = 'shown'; wall.classList.add('done'); }
-    else {
-      clearTimeout(doneTimer);
-      doneTimer = setTimeout(finishEntrance, ENTRANCE_MS);
-    }
-  }
-  if (reduced || !('IntersectionObserver' in window)) showWall();
-  else {
-    var dwellTimer = 0;
-    var dwellTries = 0;
-    function checkWallSettled(){
-      dwellTimer = 0;
-      if (wallState !== 'armed') return;
-      var r = wall.getBoundingClientRect();
-      var vh = window.innerHeight || document.documentElement.clientHeight;
-      /* properly on screen: top inside the lower 92% and a
-         real slice of the wall visible, not a sliver */
-      if (r.top < vh * 1.18 && r.bottom > 0) { showWall(); return; } /* v42 quick */
-      /* flung fully past (or pushed fully out): stay armed,
-         the observer fires again on re-entry */
-      if (r.bottom <= 0 || r.top >= vh) return;
-      /* partly visible but not settled yet — re-check a few
-         times while the scroll settles, then leave it to
-         the observer */
-      if (++dwellTries < 20) dwellTimer = setTimeout(checkWallSettled, 60);
-    }
-    playIo = new IntersectionObserver(function(entries){
-      entries.forEach(function(en){
-        if (!en.isIntersecting || wallState !== 'armed' || dwellTimer) return;
-        dwellTries = 0;
-        checkWallSettled(); /* v42: no dwell wait */
-      });
-    }, { rootMargin: '0px 0px 22% 0px', threshold: 0 }); /* v42: start just before wall enters */
-    playIo.observe(wall);
-  }
+  /* v43: Sam - no scrolling animation in Available Brands.
+     Wall shown immediately, static; tap/filter still work,
+     all 11 brands stay. Other sections keep animation. */
+  wall.classList.add('in','done');
   select(current, false);
 })();
 </script>
@@ -8610,7 +8475,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
   groups.forEach(function(g){
     if(MOBILE&&['.brand-tile','.sign-chip','.clarity-chip','.hero-stats>div'].indexOf(g[0])>-1) return; /* v40 */
     document.querySelectorAll(g[0]).forEach(function(el,i){
-      if(el.closest('#persOptionsBox')||el.closest('#persStage')) return;
+      if(el.closest('#persOptionsBox')||el.closest('#persStage')||el.closest('#brands')) return; /* v43: no scroll anim in Brands */
       if(seen.indexOf(el)>-1) return; seen.push(el);
       els.push({el:el,p:0,idx:i,step:g[1],k:g[2],dir:(i%2?1:-1),
         noFade:el.classList.contains('brand-tile'),done:false,top:0,h:0});
@@ -8635,11 +8500,12 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
      scale/rotateX/translate enter, gentle parallax, exit depth.
      #personalised excluded: sticky 3D preview + snap box untouched. */
   var cine=[];
-  if(!MOBILE) document.querySelectorAll('section:not(#personalised) > .wrap').forEach(function(el){ /* v40 */
+  if(!MOBILE) document.querySelectorAll('section:not(#personalised):not(#brands) > .wrap').forEach /* v43: Brands excluded */(function(el){ /* v40 */
     cine.push({el:el,cur:0,top:0,h:0,done:false});
   });
   var heads=[];
   document.querySelectorAll('.sec-head h2').forEach(function(el){
+    if(el.closest('#brands')) return; /* v43: Brands heading static */
     heads.push({el:el,cur:0,top:0,h:0,done:false});
   });
 
@@ -9142,6 +9008,26 @@ body.is-scrolling .brand-wall.in.done .brand-tile.just-picked{
   .brand-wall.in:not(.done) .brand-tile,
   .brand-wall.in.done .brand-tile.filter-in{animation:none}
 }
+</style>
+<!-- v43-brands-static: Sam - remove scrolling animation from
+     Available Brands ONLY; brands stay, other sections keep
+     their animation. Tiles/heading immediate + static;
+     tap/filter, readable names, blurred logos, outlines kept. -->
+<style>
+#brands .sec-head.reveal{opacity:1;transform:none;filter:none;transition:none}
+#brands .sec-head h2::after{transform:scaleX(1);transition:none}
+#brands .brand-wall .brand-tile,
+#brands .brand-wall:not(.in) .brand-tile,
+#brands .brand-wall.in:not(.done) .brand-tile,
+#brands .brand-wall.in.done .brand-tile.filter-in,
+#brands .brand-wall.in.done .brand-tile.just-picked{
+  opacity:1;transform:none;animation:none;animation-delay:0s}
+#brands .brand-tile{transition:border-color .3s,box-shadow .3s}
+#brands .brand-tile:hover,#brands .brand-tile:active{transform:none}
+#brands .brand-tile:hover::after{animation:none}
+#brands .brand-filter{transition:border-color .2s ease-out,background .2s ease-out}
+#brands .brand-filter:hover{transform:none}
+#brands .brand-swap{animation:none}
 </style>
 </body>
 </html>
