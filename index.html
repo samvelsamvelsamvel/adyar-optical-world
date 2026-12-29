@@ -8510,9 +8510,10 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
   /* ---- reveal-scrub groups: [selector, staggerStep, strength] ---- */
   var groups=[
     ['.sec-head',0,1.25],
-    /* v46: #collection .card removed from scrub - cached tops went stale
-       when a filter hid cards, so moved cards got pushed down/faded.
-       Cards keep their card-in entrance; filter stays in place. */
+    ['#collection .card',0.08,1.1], /* v47: scroll animation back on
+       Power Glasses (Sam asked). Filter-safe: hidden cards skipped,
+       positions re-measured + snapped on filter/sort/try changes, so
+       selecting a filter never pushes cards down or jumps the page. */
     /* v42: .brand-tile removed from scrub - bounce entrance is its only transform writer */
     ['.shelf-grid figure',0.12,1.1],
     ['.svc',0.08,1],
@@ -8529,7 +8530,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
     document.querySelectorAll(g[0]).forEach(function(el,i){
       if(el.closest('#persOptionsBox')||el.closest('#persStage')||el.closest('#brands')) return; /* v43: no scroll anim in Brands */
       if(seen.indexOf(el)>-1) return; seen.push(el);
-      els.push({el:el,p:0,idx:i,step:g[1],k:g[2],dir:(i%2?1:-1),
+      els.push({el:el,card:g[0]==='#collection .card',p:0,idx:i,step:g[1],k:g[2],dir:(i%2?1:-1),
         noFade:el.classList.contains('brand-tile'),done:false,top:0,h:0});
     });
   });
@@ -8602,7 +8603,13 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
     }
 
     for(var i=0;i<els.length;i++){
-      var it=els[i], top=it.top-y;
+      var it=els[i];
+      if(it.card&&(!it.el.isConnected||it.el.classList.contains('hide'))){
+        if(it.el.style.transform)it.el.style.transform='';
+        if(it.el.style.opacity)it.el.style.opacity='';
+        continue;
+      }
+      var top=it.top-y;
       if(top>vh+120||top+it.h<-120){
         if(!it.done&&top+it.h<-120){it.p=1;}
         else continue;
@@ -8700,6 +8707,37 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
   window.addEventListener('orientationchange',onResize,{passive:true});
   window.addEventListener('load',function(){measure();request();});
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) request(); });
+
+  /* v47: after a filter/sort/try change the cards move (or are
+     re-rendered), so cached tops go stale - that was the old
+     "going down" bug. Rebuild card entries, re-measure, and snap
+     each card to the progress its NEW position earns at the
+     current scroll: no drop, no fade, no page jump. Scrolling
+     into the section still animates them in. */
+  function refreshCards(){
+    els=els.filter(function(it){return !it.card;});
+    document.querySelectorAll('#collection .card').forEach(function(el,i){
+      els.push({el:el,card:true,p:0,idx:i,step:0.08,k:1.1,dir:(i%2?1:-1),
+        noFade:false,done:false,top:0,h:0});
+    });
+    measure();
+    var vh=window.innerHeight||800, y=window.scrollY||0;
+    els.forEach(function(it){
+      if(!it.card) return;
+      if(it.el.classList.contains('hide')){it.p=1;it.done=true;return;}
+      var raw=clamp((vh*0.94-(it.top-y))/(vh*0.72));
+      var stag=it.idx*it.step;
+      it.p=clamp((raw-stag)/Math.max(0.2,1-stag));
+      it.applied=-1; it.done=false;
+    });
+    request();
+  }
+  document.addEventListener('click',function(e){
+    if(e.target.closest&&e.target.closest('#collection .chip[data-filter],#collection [data-try],.spatial-frame'))
+      setTimeout(refreshCards,70);
+  });
+  var sortSelEl=document.getElementById('sortSel');
+  if(sortSelEl) sortSelEl.addEventListener('change',function(){setTimeout(refreshCards,70);});
 
   /* ---- Spatial & 3D + Premium UI setup (removable with v35) ---- */
   function mk(cls,parent,style){var e=document.createElement('span');e.className=cls;e.setAttribute('aria-hidden','true');
@@ -9218,5 +9256,20 @@ body.is-scrolling .brand-wall.in.done .brand-tile.just-picked{
   grid.addEventListener('click',function(){setTimeout(lockHeight,60);});
 })();
 </script>
+<!-- v47-card-size: Sam photo - giant orange/green blocks on Mac.
+     It was the Power Glasses cards (brown Reading + olive
+     Progressive) after selecting the Reading filter: v46 locked
+     the grid to its full two-row height, and the grid stretched
+     the single visible row to fill it, so each card became a
+     huge empty colour panel. Fix: rows pack at the top and cards
+     keep their natural height; the locked height now sits as
+     dark section space below the cards, so filtering still does
+     not shift the page. Same guard on the other card grids. -->
+<style>
+#collection #grid{align-content:start}
+#collection .card{align-self:start;height:auto}
+#collection .card .body{flex:none}
+.tier-grid,.brand-wall,.shelf-grid,.spatial-grid{align-content:start}
+</style>
 </body>
 </html>
