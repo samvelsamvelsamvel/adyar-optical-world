@@ -5261,7 +5261,7 @@ function startViewer() {
   /* cap the render resolution: 1.75x on a retina Mac was filling
      ~3x the pixels for a model that reads just as sharp at 1.5x */
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,
-    window.innerWidth < 760 ? 1 : 1.25));
+    window.innerWidth < 760 ? 1 : 1.1)); /* v51 Mac: stage is large at desktop width; 1.1x fills ~22% fewer pixels than 1.25x */
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   /* the frame only bobs a few millimetres, so its shadow never
@@ -7039,19 +7039,23 @@ function startViewer() {
     function ringLoop() {
       rx += (mx - rx) * 0.35; ry += (my - ry) * 0.35; /* v50 */
       ring.style.transform = 'translate(' + rx + 'px,' + ry + 'px) translate(-50%,-50%)';
+      dot.style.transform = 'translate(' + mx + 'px,' + my + 'px) translate(-50%,-50%)'; /* v51 Mac: dot write batched into rAF, not per pointermove event (trackpads fire >60/s) */
       if (Math.abs(mx - rx) > 0.3 || Math.abs(my - ry) > 0.3) {
         ringRaf = requestAnimationFrame(ringLoop);
       } else ringRaf = 0;
     }
+    var lastHotTarget = null;
     document.addEventListener('pointermove', function (e) { if(e.pointerType==='touch') return; /* v40 */
       mx = e.clientX; my = e.clientY;
       if (!seen) { seen = true; rx = mx; ry = my;
         dot.classList.remove('hide'); ring.classList.remove('hide'); }
-      dot.style.transform = 'translate(' + mx + 'px,' + my + 'px) translate(-50%,-50%)';
       var t = e.target;
-      var hot = t && t.closest && t.closest(
-        'a,button,.card .ph,.spatial-frame,.chip,.slot,input,textarea,label,[role="button"]');
-      ring.classList.toggle('grow', !!hot);
+      if (t !== lastHotTarget) { /* v51: closest() walk only when the element under the cursor changes */
+        lastHotTarget = t;
+        var hot = t && t.closest && t.closest(
+          'a,button,.card .ph,.spatial-frame,.chip,.slot,input,textarea,label,[role="button"]');
+        ring.classList.toggle('grow', !!hot);
+      }
       if (!ringRaf) ringRaf = requestAnimationFrame(ringLoop);
     }, { passive: true });
     document.addEventListener('pointerdown', function () { ring.classList.add('press'); });
@@ -7852,7 +7856,7 @@ function startViewer() {
     clearTimeout(scrollTimer);
     scrollTimer = setTimeout(function () {
       document.body.classList.remove('is-scrolling');
-    }, 350); /* v50: fewer is-scrolling style-recalc toggles between trackpad flicks */
+    }, 240); /* v51: hover-kill pointer-events (below) must release promptly after scroll stops so a click is never swallowed */
   }, { passive: true });
 })();
 </script>
@@ -8598,7 +8602,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
     var unsettled=false;
 
     /* hero exit: copy rises/fades, photo rotates away in 3D */
-    var hp=clamp(y/(vh*0.95)); heroP+=(hp-heroP)*0.55; /* v50 snappier settle */
+    var hp=clamp(y/(vh*0.95)); heroP+=(hp-heroP)*(MOBILE?0.55:0.72); /* v51 Mac hero settle */
     if(Math.abs(hp-heroP)>0.01) unsettled=true; else heroP=hp;
     if(Math.abs(heroP-(frame._hp===undefined?-1:frame._hp))>0.0005){
       frame._hp=heroP;
@@ -8609,7 +8613,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
         /* v48: translate-only hero exit - rotateY/scale/opacity on the
            whole hero grid + photo re-rastered a full screen per frame */
         if(heroGrid) heroGrid.style.transform='translateY('+(-heroP*112).toFixed(1)+'px)';
-        if(heroImg) heroImg.style.transform='translateY('+(heroP*72).toFixed(1)+'px) scale('+(1-heroP*0.04).toFixed(4)+')';
+        if(heroImg) heroImg.style.transform='translateY('+(heroP*72).toFixed(1)+'px)'; /* v51 Mac: scale() re-rastered the big hero photo every scroll frame; translate-only, travel kept */
       }
     }
     /* v48: marquee skew removed - transforming the masked full-width
@@ -8627,10 +8631,10 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
         if(!it.done&&top+it.h<-120){it.p=1;}
         else continue;
       }
-      var raw=clamp((vh*0.96-top)/(vh*0.80)); /* v49 longer scrub: motion felt through more of the scroll */
+      var raw=clamp((vh*0.96-top)/(vh*(MOBILE?0.80:0.62))); /* v51 Mac: shorter desktop scrub range - same 110px travel completes sooner, fewer items mid-animation per frame at Mac width; mobile unchanged */
       var stag=it.idx*it.step;
       var want=clamp((raw-stag)/Math.max(0.2,1-stag));
-      it.p+=(want-it.p)*(MOBILE?0.7:0.62); /* v50: lerp trailing read as lag on Mac; settle in ~4 frames not ~12 */
+      it.p+=(want-it.p)*(MOBILE?0.7:0.78); /* v51 Mac: settle in ~3 frames; trailing writes after trackpad stop read as lag */
       if(Math.abs(want-it.p)>0.01) unsettled=true; else it.p=want;
       if(Math.abs(it.p-(it.applied===undefined?-1:it.applied))<0.002) continue;
       it.applied=it.p;
@@ -8649,7 +8653,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
       if(cTop>vh+160||cTop+d.h<-160) continue;
       /* -1 (below) .. 1 (above) as it crosses the viewport */
       var prog=clamp(((vh-(cTop+d.h/2))/(vh+d.h))*2-1,-1,1);
-      d.cur+=(prog-d.cur)*0.6; /* v50 */
+      d.cur+=(prog-d.cur)*(MOBILE?0.6:0.75); /* v51 Mac depth settle */
       if(Math.abs(prog-d.cur)>0.01) unsettled=true; else d.cur=prog;
       if(!d.ghost&&(Math.abs(d.tx-d.ctx)>0.05||Math.abs(d.ty-d.cty)>0.05)) unsettled=true;
       if(Math.abs(d.cur-(d.applied===undefined?-9:d.applied))<0.001&&Math.abs(d.tx-d.ctx)<0.06&&Math.abs(d.ty-d.cty)<0.06) continue;
@@ -8748,7 +8752,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
     els.forEach(function(it){
       if(!it.card&&!it.brand) return;
       if(it.el.classList.contains('hide')){it.p=1;it.done=true;return;}
-      var raw=clamp((vh*0.96-(it.top-y))/(vh*0.80));
+      var raw=clamp((vh*0.96-(it.top-y))/(vh*(MOBILE?0.80:0.62))); /* v51: snap formula matches desktop scrub range */
       var stag=it.idx*it.step;
       it.p=clamp((raw-stag)/Math.max(0.2,1-stag));
       it.applied=-1; it.done=false;
@@ -8797,7 +8801,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
   function spotApply(){
     spotRaf=0; if(!spotEv) return;
     if(document.body.classList.contains('is-scrolling')){spotEv=null;return;} /* v39 */
-    var el=spotEv.el,r=el.getBoundingClientRect();
+    var el=spotEv.el,r=el._spotRect||(el._spotRect=el.getBoundingClientRect()); /* v51 Mac: rect read every pointermove frame forced layout after style writes; cache per hover, cleared on leave/scroll */
     var px=(spotEv.x-r.left)/r.width*100, py=(spotEv.y-r.top)/r.height*100;
     el.style.setProperty('--mx',px.toFixed(1)+'%'); el.style.setProperty('--my',py.toFixed(1)+'%');
     if(el.classList.contains('stage3d-wrap')) el.style.setProperty('--mx',px.toFixed(1));
@@ -8816,6 +8820,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
       if(!spotRaf) spotRaf=requestAnimationFrame(spotApply);
     },{passive:true});
     el.addEventListener('pointerleave',function(){
+      el._spotRect=null;
       el.classList.remove('sa-spot-on');
       var busy=els.some(function(it){return it.el===el&&!it.done;});
       if(!busy&&!el.classList.contains('stage3d-wrap')) el.style.transform='';
@@ -8833,6 +8838,9 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
     },{passive:true});
     d.el.addEventListener('pointerleave',function(){d.tx=0;d.ty=0;request();},{passive:true});
   });
+  window.addEventListener('scroll',function(){ /* v51: cached spotlight rects go stale when page moves */
+    spotEls.forEach(function(el){el._spotRect=null;});
+  },{passive:true});
   measure();
   /* anything already on screen at load starts fully shown, not dimmed */
   var vh0=window.innerHeight||800, y0=window.scrollY||0;
@@ -9387,6 +9395,39 @@ body.is-scrolling nav{background:linear-gradient(180deg,rgba(22,15,46,.95),rgba(
 .cursor-glow{width:220px;height:220px;opacity:.08}
 .spatial-frame{will-change:transform}
 .cine-live{will-change:auto}
+</style>
+<!-- v51-mac-smooth: Sam - smooth on mobile, lagging on Mac.
+     Desktop-only costs mobile never pays, cut here; mobile CSS/JS
+     untouched, strong scroll animation (Brands + Power Glasses)
+     and filter-in-place behaviour kept:
+     - HOVER CHURN: on a Mac the cursor sits still and content
+       scrolls under it, so :hover lift/shine/shadow transitions
+       (119 hover rules) fired enter/leave on every card, tile
+       and button passing under the pointer, repainting big
+       shadows mid-scroll. While scrolling, sections take no
+       pointer events (nav/fabs/drawer still do); hover returns
+       240ms after scroll stops. This is the classic Mac-only
+       scroll jank mobile cannot have.
+     - DECORATIVE LAYER AREA at Mac width: bg goggles were
+       54vw (~780px on a 1440 Mac, x14 layers), mesh inset:-12%
+       rastered 1.54x its section, blobs/rings up to 210px.
+       Capped to phone-like absolute sizes; look kept.
+     - cursor glow layer removed (visibility) while scrolling
+       instead of composited at opacity 0.
+     JS side (v51 marks): shorter desktop scrub range + faster
+     settle, hero photo translate-only, spotlight rect cache,
+     cursor dot rAF-batched, main 3D DPR 1.25->1.1 desktop. -->
+<style>
+@media (min-width:761px) and (hover:hover) and (pointer:fine){
+  body.is-scrolling :is(header,section,footer){pointer-events:none}
+  body.is-scrolling .cursor-glow{visibility:hidden}
+  .bg-gog{max-width:min(54vw,440px)}
+  .sa-mesh{inset:0}
+  .sa-blob{width:120px!important;height:120px!important}
+  .sa-ring{width:170px!important;height:170px!important}
+  .sf-in{box-shadow:inset 0 1.5px 1px rgba(255,255,255,.9),
+    inset 0 -14px 24px rgba(70,20,160,.20),0 24px 44px rgba(0,0,0,.44)}
+}
 </style>
 </body>
 </html>
