@@ -7715,6 +7715,20 @@ function startViewer() {
     kindEl.textContent = tile.dataset.brandKind + ' · Available in store';
     descEl.textContent = tile.dataset.brandDesc;
     waBtn.textContent = 'Ask About ' + tile.dataset.brand + ' on WhatsApp';
+    if (animate && !reduced) {
+      var token = ++selectToken;
+      clearPicks(tile);
+      void tile.offsetWidth;
+      tile.classList.add('just-picked');
+      pickTimer = setTimeout(function(){
+        if (token === selectToken) tile.classList.remove('just-picked');
+      }, 600);
+      if (textEl) {
+        textEl.classList.remove('brand-swap');
+        void textEl.offsetWidth;
+        textEl.classList.add('brand-swap');
+      }
+    }
   }
 
   tiles.forEach(function(tile){
@@ -7743,8 +7757,23 @@ function startViewer() {
           if (!firstVisible) firstVisible = t;
         }
       });
-      if (current && current.classList.contains('hide')) select(firstVisible, true);
-      clearTileAnims(); /* v43: tiles static - no filter bounce */
+      clearTileAnims();
+      if (current && current.classList.contains('hide')) select(firstVisible, false);
+      if (!reduced) {
+        var seq = ++filterSeq;
+        shown.forEach(function(t, i){
+          t.style.animationDelay = (i * 0.045) + 's';
+          t.classList.add('filter-in');
+        });
+        clearTimeout(filterTimer);
+        filterTimer = setTimeout(function(){
+          if (seq !== filterSeq) return;
+          shown.forEach(function(t){
+            t.classList.remove('filter-in');
+            t.style.removeProperty('animation-delay');
+          });
+        }, 900);
+      }
     });
   });
 
@@ -9009,25 +9038,72 @@ body.is-scrolling .brand-wall.in.done .brand-tile.just-picked{
   .brand-wall.in.done .brand-tile.filter-in{animation:none}
 }
 </style>
-<!-- v43-brands-static: Sam - remove scrolling animation from
-     Available Brands ONLY; brands stay, other sections keep
-     their animation. Tiles/heading immediate + static;
-     tap/filter, readable names, blurred logos, outlines kept. -->
+<!-- v44-brands-interactive: Sam - only the SCROLL animation
+     was removed from Available Brands, not other animations.
+     Brands show immediately (no scroll entrance, heading
+     static, scrub still excludes #brands), while hover lift,
+     logo shine/brighten, tap pop, filter stagger, selected
+     glow and detail-panel swap animation are restored. -->
 <style>
 #brands .sec-head.reveal{opacity:1;transform:none;filter:none;transition:none}
 #brands .sec-head h2::after{transform:scaleX(1);transition:none}
-#brands .brand-wall .brand-tile,
+/* immediate: no scroll entrance on tiles */
+#brands .brand-wall .brand-tile{opacity:1}
 #brands .brand-wall:not(.in) .brand-tile,
-#brands .brand-wall.in:not(.done) .brand-tile,
-#brands .brand-wall.in.done .brand-tile.filter-in,
-#brands .brand-wall.in.done .brand-tile.just-picked{
+#brands .brand-wall.in:not(.done) .brand-tile{
   opacity:1;transform:none;animation:none;animation-delay:0s}
-#brands .brand-tile{transition:border-color .3s,box-shadow .3s}
-#brands .brand-tile:hover,#brands .brand-tile:active{transform:none}
-#brands .brand-tile:hover::after{animation:none}
-#brands .brand-filter{transition:border-color .2s ease-out,background .2s ease-out}
-#brands .brand-filter:hover{transform:none}
-#brands .brand-swap{animation:none}
+/* interactive motion restored */
+#brands .brand-tile{
+  transition:transform .35s cubic-bezier(.22,1,.36,1),
+    border-color .3s,box-shadow .35s}
+#brands .brand-tile .b-logo{
+  transition:opacity .4s ease,filter .4s ease,
+    transform .45s cubic-bezier(.22,1,.36,1)}
+@media(hover:hover){
+  #brands .brand-tile:hover{
+    transform:translate3d(0,-6px,0) scale(1.02);
+    border-color:rgba(100,210,255,.8);
+    box-shadow:inset 0 1.5px 1px rgba(255,255,255,.7),
+      0 24px 48px rgba(0,0,0,.5),0 16px 42px rgba(41,151,255,.32)}
+  #brands .brand-tile:hover::after{animation:shine-sweep .8s ease}
+  #brands .brand-tile:hover .b-logo{opacity:.46;
+    filter:blur(1px) saturate(1.25);
+    transform:translate3d(0,-50%,0) scale(1.03)}
+  #brands .brand-tile.on:hover .b-logo{opacity:.62;
+    filter:blur(.7px) saturate(1.3);
+    transform:translate3d(0,-50%,0) scale(1.07)}
+  #brands .brand-filter:hover{transform:translateY(-2px)}
+}
+#brands .brand-tile:active{transform:scale(.97)}
+#brands .brand-tile.on .b-logo{opacity:.58;
+  filter:blur(.7px) saturate(1.3);
+  transform:translate3d(0,-50%,0) scale(1.05)}
+#brands .brand-filter{
+  transition:transform .25s cubic-bezier(.22,1,.36,1),
+    border-color .2s ease-out,background .2s ease-out}
+#brands .brand-filter:active{transform:scale(.96)}
+/* tap pop + filter stagger + panel swap (not scroll) */
+#brands .brand-wall.in.done .brand-tile.just-picked{
+  animation:brand-pick .5s cubic-bezier(.22,1,.36,1)}
+#brands .brand-wall.in.done .brand-tile.filter-in{
+  animation:brand-filter-in .5s cubic-bezier(.22,1,.36,1) backwards}
+#brands .brand-swap{animation:brand-swap-in .5s cubic-bezier(.22,1,.36,1)}
+@keyframes brand-pick{0%{transform:scale(.96)}55%{transform:scale(1.025)}
+  100%{transform:scale(1)}}
+@keyframes brand-filter-in{from{opacity:0;transform:translate3d(0,16px,0) scale(.97)}
+  to{opacity:1;transform:none}}
+@keyframes brand-swap-in{from{opacity:0;transform:translate3d(0,14px,0)}
+  to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){
+  #brands .brand-tile,#brands .brand-filter,#brands .brand-tile .b-logo{
+    transition:none}
+  #brands .brand-tile:hover,#brands .brand-tile:active,
+  #brands .brand-filter:hover,#brands .brand-filter:active{transform:none}
+  #brands .brand-tile:hover::after,
+  #brands .brand-wall.in.done .brand-tile.just-picked,
+  #brands .brand-wall.in.done .brand-tile.filter-in,
+  #brands .brand-swap{animation:none}
+}
 </style>
 </body>
 </html>
