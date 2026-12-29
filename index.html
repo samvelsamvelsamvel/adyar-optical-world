@@ -8510,7 +8510,9 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
   /* ---- reveal-scrub groups: [selector, staggerStep, strength] ---- */
   var groups=[
     ['.sec-head',0,1.25],
-    ['#collection .card',0.09,1.15],
+    /* v46: #collection .card removed from scrub - cached tops went stale
+       when a filter hid cards, so moved cards got pushed down/faded.
+       Cards keep their card-in entrance; filter stays in place. */
     /* v42: .brand-tile removed from scrub - bounce entrance is its only transform writer */
     ['.shelf-grid figure',0.12,1.1],
     ['.svc',0.08,1],
@@ -9167,5 +9169,54 @@ body.is-scrolling .brand-wall.in.done .brand-tile.just-picked{
 @media(max-width:430px){.shop-show-facts{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.shop-show-photo img{transition:none}.shop-show:hover .shop-show-photo img{transform:none}}
 </style>
+<!-- v46-filter-stay: Sam - selecting a Power Glasses filter made it
+     go down. Causes: (1) scroll-scrub cached card positions, so after
+     filtering, cards that moved up were transformed back down and
+     faded; (2) hiding cards collapsed the grid from two rows to one,
+     shifting the page. Fix: cards out of scrub (above), grid keeps
+     its full height, scroll position is preserved on select, and the
+     card entrance is a gentle rise instead of a drop. -->
+<style>
+#collection,#collection #grid{overflow-anchor:none}
+@keyframes card-in{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+</style>
+<script>
+(function(){
+  var grid=document.getElementById('grid');
+  if(!grid) return;
+  function lockHeight(){
+    var cards=grid.querySelectorAll('.card');
+    var vis=grid.querySelector('.card:not(.hide)');
+    if(!cards.length||!vis) return;
+    var cols=getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length||1;
+    var rows=Math.ceil(cards.length/cols);
+    var gap=parseFloat(getComputedStyle(grid).rowGap)||0;
+    var h=rows*vis.offsetHeight+(rows-1)*gap;
+    if(h>0) grid.style.minHeight=h+'px';
+  }
+  lockHeight();
+  window.addEventListener('load',lockHeight);
+  setTimeout(lockHeight,900);
+  var rz=0;
+  window.addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(lockHeight,120);},{passive:true});
+  /* selecting a filter must not move the page: remember scroll in the
+     capture phase (before the filter handler runs), restore after. */
+  document.addEventListener('click',function(e){
+    var chip=e.target.closest?e.target.closest('#collection .chip[data-filter]'):null;
+    if(!chip) return;
+    var y=window.scrollY||0;
+    requestAnimationFrame(function(){
+      lockHeight();
+      if(Math.abs((window.scrollY||0)-y)>1){
+        var de=document.documentElement, prev=de.style.scrollBehavior;
+        de.style.scrollBehavior='auto';
+        window.scrollTo(0,y);
+        de.style.scrollBehavior=prev;
+      }
+    });
+  },true);
+  grid.addEventListener('click',function(){setTimeout(lockHeight,60);});
+})();
+</script>
 </body>
 </html>
