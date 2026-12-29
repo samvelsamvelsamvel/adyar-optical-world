@@ -8587,20 +8587,14 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
         if(heroGrid) heroGrid.style.transform='translateY('+(-heroP*36).toFixed(1)+'px)';
         if(heroImg) heroImg.style.transform='translateY('+(heroP*24).toFixed(1)+'px) scale('+(1-heroP*0.03).toFixed(4)+')';
       }else{
-        if(heroGrid){
-          heroGrid.style.transform='translateY('+(-heroP*90).toFixed(1)+'px) scale('+(1-heroP*0.06).toFixed(4)+')';
-          heroGrid.style.opacity=(1-heroP*0.55).toFixed(3);
-        }
-        if(heroImg){
-          heroImg.style.transform='perspective(1100px) rotateY('+(heroP*16).toFixed(2)+'deg) rotate('+(heroP*3).toFixed(2)+'deg) translateY('+(heroP*60).toFixed(1)+'px) scale('+(1-heroP*0.08).toFixed(4)+')';
-        }
+        /* v48: translate-only hero exit - rotateY/scale/opacity on the
+           whole hero grid + photo re-rastered a full screen per frame */
+        if(heroGrid) heroGrid.style.transform='translateY('+(-heroP*64).toFixed(1)+'px)';
+        if(heroImg) heroImg.style.transform='translateY('+(heroP*44).toFixed(1)+'px)';
       }
     }
-    /* marquee leans with scroll speed, settles flat */
-    if(marquee){
-      var sk=Math.max(-2.4,Math.min(2.4,vel*0.045));
-      if(Math.abs(sk-(frame._sk||0))>0.02){frame._sk=sk;marquee.style.transform='skewY('+sk.toFixed(2)+'deg)';}
-    }
+    /* v48: marquee skew removed - transforming the masked full-width
+       gradient repainted it every scroll frame; track animation stays */
 
     for(var i=0;i<els.length;i++){
       var it=els[i];
@@ -8627,9 +8621,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
       }else{
         it.done=false; it.el.classList.add('sa-live');
         if(!it.noFade) it.el.style.opacity=(0.30+0.70*e).toFixed(3) /* v41 readable floor */;
-        it.el.style.transform=MOBILE
-          ? 'translateY('+((1-e)*44*it.k).toFixed(1)+'px) scale('+(0.965+0.035*e).toFixed(4)+')' /* v40: no perspective/rotateY repaint on phone */
-          : 'perspective(900px) translateY('+((1-e)*72*it.k).toFixed(1)+'px) translateX('+((1-e)*26*it.dir*it.k).toFixed(1)+'px) rotateY('+((1-e)*13*it.dir).toFixed(2)+'deg) rotate('+((1-e)*2.6*it.dir).toFixed(2)+'deg) scale('+(0.94+0.06*e).toFixed(4)+')';
+        it.el.style.transform='translateY('+((1-e)*(MOBILE?40:56)*it.k).toFixed(1)+'px) translateX('+((1-e)*18*it.dir*it.k).toFixed(1)+'px)'; /* v48: translate-only scrub - perspective/rotateY/scale re-rastered every card + its big shadow per frame; motion stays, cost drops */
       }
     }
 
@@ -8647,7 +8639,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
         d.el.style.transform='scale('+(0.92+0.16*((d.cur+1)/2)).toFixed(4)+')';
       }else{
         d.ctx+=(d.tx-d.ctx)*0.18; d.cty+=(d.ty-d.cty)*0.18;
-        d.el.style.transform='perspective(1200px) translateY('+(d.cur*d.amt).toFixed(1)+'px) rotate('+(d.cur*d.rot).toFixed(2)+'deg) rotateY('+(d.cur*7+d.ctx).toFixed(2)+'deg) rotateX('+d.cty.toFixed(2)+'deg) scale('+(d.sc+Math.abs(d.ctx)*0.0015).toFixed(4)+')';
+        d.el.style.transform='translateY('+(d.cur*d.amt).toFixed(1)+'px) rotate('+(d.cur*d.rot*0.6+d.ctx*0.4).toFixed(2)+'deg)'; /* v48: parallax translate+slight rotate only, no perspective/scale re-raster */
       }
     }
 
@@ -8675,7 +8667,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
       }else{
         ci.el.classList.add('cine-live');
         if(ci.el.style.opacity) ci.el.style.opacity='';
-        ci.el.style.transform='perspective(1200px) translateY('+((1-ce)*84).toFixed(1)+'px) rotateX('+((1-ce)*4.5).toFixed(2)+'deg) scale('+(0.952+0.048*ce).toFixed(4)+')';
+        ci.el.style.transform='translateY('+((1-ce)*40).toFixed(1)+'px)'; /* v48: whole-section wrap translate-only; perspective/rotateX/scale recomposited the entire section (with all its glass/shadows) per frame, on top of child scrub */
       }
     }
     /* heading line reveal: rises out of a clip mask */
@@ -8720,7 +8712,14 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
       els.push({el:el,card:true,p:0,idx:i,step:0.08,k:1.1,dir:(i%2?1:-1),
         noFade:false,done:false,top:0,h:0});
     });
-    measure();
+    /* v48: re-measure ONLY the cards. measure() cleared transforms and
+       read rects for every scrub/cine/depth element on the page -
+       layout thrash + a visible flash on every filter tap. */
+    var y0=window.scrollY||0;
+    els.forEach(function(it){ if(!it.card) return;
+      var t=it.el.style.transform; it.el.style.transform='';
+      var r=it.el.getBoundingClientRect(); it.top=r.top+y0; it.h=r.height;
+      it.el.style.transform=t; });
     var vh=window.innerHeight||800, y=window.scrollY||0;
     els.forEach(function(it){
       if(!it.card) return;
@@ -8971,13 +8970,24 @@ body.is-scrolling .bg-gog,.bg-gog-paused{animation-play-state:paused!important}
 <style>
 /* 1) ALL ambient/decorative CSS animation pauses while scrolling
       (was: hand-picked lists; every new layer escaped the list) */
-body.is-scrolling *,body.is-scrolling *::before,body.is-scrolling *::after{
+/* v48: scoped pause list instead of body.is-scrolling * - the universal
+   selector forced a full-document style recalc on every scroll start/stop.
+   Off-screen sections already freeze via .offscreen; this covers the
+   on-screen ambient loops. */
+body.is-scrolling :is(.marquee-track,.bg-gog,.sa-blob,.sa-ring,.sa-mesh,
+  .builder,.p-ghost,#persSvg,.p-badge,.q-card::before,.lens-panel::before,
+  .q-bar i,#collection .tag,.grad-text,.slot.on,.p-opt.on,.clarity-knob,
+  .open-now.is-open i,.demo-pill,.kicker i,.badge-spin,.float-frame .ff-in,
+  .sf-in,.lens-orb,.hero-chip i,.eyebrow::before){
   animation-play-state:paused!important}
 /* 2) No backdrop blur anywhere while scrolling (liquid-glass pills,
       tabs, badges re-blurred moving content every frame). Glass
       gradients stay; blur returns at rest. Nav goes near-solid so
       text stays readable without blur. */
-body.is-scrolling *,body.is-scrolling *::before,body.is-scrolling *::after{
+/* v48: backdrop blur off only on fixed/large glass while scrolling;
+   toggling it on ~100 small pills repainted the whole page twice
+   per scroll (start + stop). Small glass keeps its blur. */
+body.is-scrolling :is(nav,.mobile-menu,.bar3d,.lb-back,.drawer,.wa-panel){
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 body.is-scrolling nav{background:rgba(11,11,20,.94)}
 /* 3) Mesh gradient: static. A masked, inset:-12% layer drifting/
@@ -9270,6 +9280,35 @@ body.is-scrolling .brand-wall.in.done .brand-tile.just-picked{
 #collection .card{align-self:start;height:auto}
 #collection .card .body{flex:none}
 .tier-grid,.brand-wall,.shelf-grid,.spatial-grid{align-content:start}
+</style>
+<!-- v48-smooth: Sam - not working properly + web feels laggy.
+     Root causes fixed above (scoped is-scrolling rules, translate-only
+     hero/cine/scrub/depth, cards-only re-measure) plus below:
+     scrubbed elements had CSS transform transitions, so every scroll
+     frame's inline transform was transitioned over .22-.45s - cards
+     trailed mushily behind the scroll and fought hover. Scrub writes
+     are now 1:1; hover lift uses the separate translate property,
+     which composes with the scrub transform. Approved animations
+     (scroll entrance, brand hover/tap, shop photo, marquee, 3D)
+     all stay. -->
+<style>
+#collection .card,.svc,.shelf-grid figure,.tier-card,.faq-item,
+.sign-chip,.clarity-chip,.hero-stats>div,.sec-head{
+  transition:box-shadow .3s ease,border-color .3s ease,
+    outline-color .3s ease,background-color .3s ease,color .3s ease}
+@media(hover:hover){
+  #collection .card:hover{transform:none;translate:0 -3px}
+  #collection .card{transition:translate .25s ease,box-shadow .3s ease,
+    border-color .3s ease,outline-color .3s ease}
+  .svc:hover{translate:0 -4px}
+  .svc{transition:translate .3s ease,box-shadow .3s ease,
+    border-color .3s ease,background-color .3s ease,color .3s ease}
+}
+/* lighter shadow while scrubbing (full glow returns at rest) */
+.sa-live{box-shadow:0 10px 24px rgba(0,0,0,.18)!important}
+@media(prefers-reduced-motion:reduce){
+  #collection .card,.svc{transition:none}
+}
 </style>
 </body>
 </html>
