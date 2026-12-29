@@ -8508,30 +8508,41 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
   function ease(p){return 1-Math.pow(1-p,3)}
 
   /* ---- reveal-scrub groups: [selector, staggerStep, strength] ---- */
+  /* v49: Sam - scroll animation strong (v48 felt like nothing)
+     and bring scroll animation back on Brands, no bug/lag.
+     Bigger travel + scale/tilt on individual items only
+     (compositor transforms, light sa-live shadow), longer
+     scrub range, deeper fade-in. Whole-section wrap stays
+     translate-only so glass sections are not recomposited. */
   var groups=[
-    ['.sec-head',0,1.25],
-    ['#collection .card',0.08,1.1], /* v47: scroll animation back on
+    ['.sec-head',0,1.45],
+    ['#collection .card',0.09,1.3], /* v47: scroll animation back on
        Power Glasses (Sam asked). Filter-safe: hidden cards skipped,
        positions re-measured + snapped on filter/sort/try changes, so
        selecting a filter never pushes cards down or jumps the page. */
-    /* v42: .brand-tile removed from scrub - bounce entrance is its only transform writer */
-    ['.shelf-grid figure',0.12,1.1],
-    ['.svc',0.08,1],
-    ['.tier-card',0.1,1.1],
-    ['.faq-item',0.09,0.85],
-    ['.sign-chip',0.07,0.8],
-    ['.hero-stats>div',0.12,0.9],
-    ['.clarity-chip',0.1,0.8],
-    ['.brand-detail,.lens-panel,.budget-panel,.clarity-stage,.stage3d-wrap,.q-card,.rx-panel,.coat-panel,.signs-panel,.faq-cta,#visit .split>div,footer .wrap>div',0,1.1]
+    ['.brand-tile',0.045,1.25], /* v49: Brands scroll animation back.
+       Filter-safe like the cards: hidden tiles skipped, positions
+       re-measured + snapped on brand-filter taps, so filtering
+       never pushes tiles down or jumps the page. Hover/tap use
+       translate/scale properties (v49 CSS), not transform, so
+       they compose with the scrub instead of fighting it. */
+    ['.shelf-grid figure',0.13,1.3],
+    ['.svc',0.09,1.2],
+    ['.tier-card',0.11,1.3],
+    ['.faq-item',0.1,1.05],
+    ['.sign-chip',0.08,1],
+    ['.hero-stats>div',0.13,1.1],
+    ['.clarity-chip',0.11,1],
+    ['.brand-detail,.lens-panel,.budget-panel,.clarity-stage,.stage3d-wrap,.q-card,.rx-panel,.coat-panel,.signs-panel,.faq-cta,#visit .split>div,footer .wrap>div',0,1.3]
   ];
   var els=[], seen=[];
   groups.forEach(function(g){
-    if(MOBILE&&['.brand-tile','.sign-chip','.clarity-chip','.hero-stats>div'].indexOf(g[0])>-1) return; /* v40 */
+    if(MOBILE&&['.sign-chip','.clarity-chip','.hero-stats>div'].indexOf(g[0])>-1) return; /* v40; v49 brands animate on phone too */
     document.querySelectorAll(g[0]).forEach(function(el,i){
-      if(el.closest('#persOptionsBox')||el.closest('#persStage')||el.closest('#brands')) return; /* v43: no scroll anim in Brands */
+      if(el.closest('#persOptionsBox')||el.closest('#persStage')) return; /* v49: Brands back in scroll anim */
       if(seen.indexOf(el)>-1) return; seen.push(el);
-      els.push({el:el,card:g[0]==='#collection .card',p:0,idx:i,step:g[1],k:g[2],dir:(i%2?1:-1),
-        noFade:el.classList.contains('brand-tile'),done:false,top:0,h:0});
+      els.push({el:el,card:g[0]==='#collection .card',brand:g[0]==='.brand-tile',p:0,idx:i,step:g[1],k:g[2],dir:(i%2?1:-1),
+        noFade:false /* v49 brands fade in too */,done:false,top:0,h:0});
     });
   });
 
@@ -8539,7 +8550,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
          data-parallax uses the separate translate property) ---- */
   var depth=[];
   document.querySelectorAll('.spatial-frame').forEach(function(el,i){
-    depth.push({el:el,amt:[58,-40,48,-64][i%4]*(MOBILE?0.5:1),rot:[2.6,-2.2,2,-2.8][i%4],sc:[1.03,.965,1.015,.95][i%4],tx:0,ty:0,ctx:0,cty:0,top:0,h:0,cur:0});
+    depth.push({el:el,amt:[86,-60,72,-96][i%4]*(MOBILE?0.55:1),rot:[3.4,-2.9,2.6,-3.6][i%4],sc:[1.03,.965,1.015,.95][i%4],tx:0,ty:0,ctx:0,cty:0,top:0,h:0,cur:0});
   });
   /* v39: ghost words stay static - scaling huge outlined text
      repainted it every scroll frame for a barely-visible effect */
@@ -8553,12 +8564,12 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
      scale/rotateX/translate enter, gentle parallax, exit depth.
      #personalised excluded: sticky 3D preview + snap box untouched. */
   var cine=[];
-  if(!MOBILE) document.querySelectorAll('section:not(#personalised):not(#brands) > .wrap').forEach /* v43: Brands excluded */(function(el){ /* v40 */
+  if(!MOBILE) document.querySelectorAll('section:not(#personalised) > .wrap').forEach /* v49: Brands cinematic back */(function(el){ /* v40 */
     cine.push({el:el,cur:0,top:0,h:0,done:false});
   });
   var heads=[];
   document.querySelectorAll('.sec-head h2').forEach(function(el){
-    if(el.closest('#brands')) return; /* v43: Brands heading static */
+    /* v49: Brands heading animates too */
     heads.push({el:el,cur:0,top:0,h:0,done:false});
   });
 
@@ -8584,13 +8595,13 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
     if(Math.abs(heroP-(frame._hp===undefined?-1:frame._hp))>0.0005){
       frame._hp=heroP;
       if(MOBILE){ /* v40: translate only - rotating/fading the whole hero grid + photo forced a full-screen composite per scroll frame on phones */
-        if(heroGrid) heroGrid.style.transform='translateY('+(-heroP*36).toFixed(1)+'px)';
-        if(heroImg) heroImg.style.transform='translateY('+(heroP*24).toFixed(1)+'px) scale('+(1-heroP*0.03).toFixed(4)+')';
+        if(heroGrid) heroGrid.style.transform='translateY('+(-heroP*58).toFixed(1)+'px)';
+        if(heroImg) heroImg.style.transform='translateY('+(heroP*40).toFixed(1)+'px) scale('+(1-heroP*0.055).toFixed(4)+')';
       }else{
         /* v48: translate-only hero exit - rotateY/scale/opacity on the
            whole hero grid + photo re-rastered a full screen per frame */
-        if(heroGrid) heroGrid.style.transform='translateY('+(-heroP*64).toFixed(1)+'px)';
-        if(heroImg) heroImg.style.transform='translateY('+(heroP*44).toFixed(1)+'px)';
+        if(heroGrid) heroGrid.style.transform='translateY('+(-heroP*112).toFixed(1)+'px)';
+        if(heroImg) heroImg.style.transform='translateY('+(heroP*72).toFixed(1)+'px) scale('+(1-heroP*0.04).toFixed(4)+')';
       }
     }
     /* v48: marquee skew removed - transforming the masked full-width
@@ -8598,7 +8609,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
 
     for(var i=0;i<els.length;i++){
       var it=els[i];
-      if(it.card&&(!it.el.isConnected||it.el.classList.contains('hide'))){
+      if((it.card||it.brand)&&(!it.el.isConnected||it.el.classList.contains('hide'))){ /* v49 brands filter-safe */
         if(it.el.style.transform)it.el.style.transform='';
         if(it.el.style.opacity)it.el.style.opacity='';
         continue;
@@ -8608,7 +8619,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
         if(!it.done&&top+it.h<-120){it.p=1;}
         else continue;
       }
-      var raw=clamp((vh*0.94-top)/(vh*0.72));
+      var raw=clamp((vh*0.96-top)/(vh*0.80)); /* v49 longer scrub: motion felt through more of the scroll */
       var stag=it.idx*it.step;
       var want=clamp((raw-stag)/Math.max(0.2,1-stag));
       it.p+=(want-it.p)*(MOBILE?0.45:0.34); /* v39/v40 snappier settle, fewer trailing frames on phone */
@@ -8620,8 +8631,8 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
         if(!it.done){it.el.style.transform='';it.el.style.opacity='';it.el.classList.remove('sa-live');it.done=true;}
       }else{
         it.done=false; it.el.classList.add('sa-live');
-        if(!it.noFade) it.el.style.opacity=(0.30+0.70*e).toFixed(3) /* v41 readable floor */;
-        it.el.style.transform='translateY('+((1-e)*(MOBILE?40:56)*it.k).toFixed(1)+'px) translateX('+((1-e)*18*it.dir*it.k).toFixed(1)+'px)'; /* v48: translate-only scrub - perspective/rotateY/scale re-rastered every card + its big shadow per frame; motion stays, cost drops */
+        if(!it.noFade) it.el.style.opacity=(0.12+0.88*e).toFixed(3); /* v49 deeper fade-in, settles fully opaque */
+        it.el.style.transform='translateY('+((1-e)*(MOBILE?64:96)*it.k).toFixed(1)+'px) translateX('+((1-e)*34*it.dir*it.k).toFixed(1)+'px) scale('+(0.93+0.07*e).toFixed(4)+') rotate('+((1-e)*1.7*it.dir).toFixed(2)+'deg)'; /* v49 strong scrub: big rise + side drift + grow + slight tilt, individual items only, sa-live light shadow keeps it cheap */
       }
     }
 
@@ -8639,7 +8650,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
         d.el.style.transform='scale('+(0.92+0.16*((d.cur+1)/2)).toFixed(4)+')';
       }else{
         d.ctx+=(d.tx-d.ctx)*0.18; d.cty+=(d.ty-d.cty)*0.18;
-        d.el.style.transform='translateY('+(d.cur*d.amt).toFixed(1)+'px) rotate('+(d.cur*d.rot*0.6+d.ctx*0.4).toFixed(2)+'deg)'; /* v48: parallax translate+slight rotate only, no perspective/scale re-raster */
+        d.el.style.transform='translateY('+(d.cur*d.amt).toFixed(1)+'px) rotate('+(d.cur*d.rot+d.ctx*0.4).toFixed(2)+'deg)'; /* v49: stronger parallax, still translate+rotate only */
       }
     }
 
@@ -8667,7 +8678,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
       }else{
         ci.el.classList.add('cine-live');
         if(ci.el.style.opacity) ci.el.style.opacity='';
-        ci.el.style.transform='translateY('+((1-ce)*40).toFixed(1)+'px)'; /* v48: whole-section wrap translate-only; perspective/rotateX/scale recomposited the entire section (with all its glass/shadows) per frame, on top of child scrub */
+        ci.el.style.transform='translateY('+((1-ce)*76).toFixed(1)+'px)'; /* v49: stronger, still whole-section translate-only (no glass recomposite) */
       }
     }
     /* heading line reveal: rises out of a clip mask */
@@ -8684,8 +8695,8 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
         if(!hh.done){hh.el.style.transform='';hh.el.style.opacity='';hh.done=true;}
       }else{
         hh.done=false;
-        hh.el.style.opacity=(0.45+0.55*he).toFixed(3) /* v41 readable floor */;
-        hh.el.style.transform='translateY('+((1-he)*46).toFixed(1)+'px)';
+        hh.el.style.opacity=(0.15+0.85*he).toFixed(3); /* v49 deeper heading fade */
+        hh.el.style.transform='translateY('+((1-he)*74).toFixed(1)+'px)';
       }
     }
     if(unsettled) request();
@@ -8707,24 +8718,29 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
      current scroll: no drop, no fade, no page jump. Scrolling
      into the section still animates them in. */
   function refreshCards(){
-    els=els.filter(function(it){return !it.card;});
+    els=els.filter(function(it){return !it.card&&!it.brand;});
     document.querySelectorAll('#collection .card').forEach(function(el,i){
-      els.push({el:el,card:true,p:0,idx:i,step:0.08,k:1.1,dir:(i%2?1:-1),
+      els.push({el:el,card:true,p:0,idx:i,step:0.09,k:1.3,dir:(i%2?1:-1),
+        noFade:false,done:false,top:0,h:0});
+    });
+    /* v49: brand tiles reflow on filter exactly like cards */
+    document.querySelectorAll('.brand-tile').forEach(function(el,i){
+      els.push({el:el,brand:true,p:0,idx:i,step:0.045,k:1.25,dir:(i%2?1:-1),
         noFade:false,done:false,top:0,h:0});
     });
     /* v48: re-measure ONLY the cards. measure() cleared transforms and
        read rects for every scrub/cine/depth element on the page -
        layout thrash + a visible flash on every filter tap. */
     var y0=window.scrollY||0;
-    els.forEach(function(it){ if(!it.card) return;
+    els.forEach(function(it){ if(!it.card&&!it.brand) return;
       var t=it.el.style.transform; it.el.style.transform='';
       var r=it.el.getBoundingClientRect(); it.top=r.top+y0; it.h=r.height;
       it.el.style.transform=t; });
     var vh=window.innerHeight||800, y=window.scrollY||0;
     els.forEach(function(it){
-      if(!it.card) return;
+      if(!it.card&&!it.brand) return;
       if(it.el.classList.contains('hide')){it.p=1;it.done=true;return;}
-      var raw=clamp((vh*0.94-(it.top-y))/(vh*0.72));
+      var raw=clamp((vh*0.96-(it.top-y))/(vh*0.80));
       var stag=it.idx*it.step;
       it.p=clamp((raw-stag)/Math.max(0.2,1-stag));
       it.applied=-1; it.done=false;
@@ -8732,7 +8748,7 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
     request();
   }
   document.addEventListener('click',function(e){
-    if(e.target.closest&&e.target.closest('#collection .chip[data-filter],#collection [data-try],.spatial-frame'))
+    if(e.target.closest&&e.target.closest('#collection .chip[data-filter],#collection [data-try],.spatial-frame,[data-brand-filter]')) /* v49 brand filter re-snap */
       setTimeout(refreshCards,70);
   });
   var sortSelEl=document.getElementById('sortSel');
@@ -9308,6 +9324,37 @@ body.is-scrolling .brand-wall.in.done .brand-tile.just-picked{
 .sa-live{box-shadow:0 10px 24px rgba(0,0,0,.18)!important}
 @media(prefers-reduced-motion:reduce){
   #collection .card,.svc{transition:none}
+}
+</style>
+<!-- v49-strong-scroll: Sam - make scroll animation strong, it
+     feels like nothing; bring back scroll animation on Brands
+     without any bug and lag. Scrub travel/scale/tilt/fade
+     strengthened in the scroll engine above; Brands tiles,
+     heading, detail panel and section wrap are back in it.
+     Brand hover/tap move to translate/scale properties so
+     they compose with the scrub transform (no transition
+     fight, the v48 lag lesson); tap pop / filter stagger /
+     panel swap animations stay. Filter taps re-measure and
+     snap tiles like Power Glasses cards: no down, no jump. -->
+<style>
+#brands .brand-tile{
+  transition:translate .35s cubic-bezier(.22,1,.36,1),
+    scale .35s cubic-bezier(.22,1,.36,1),
+    border-color .3s,box-shadow .35s}
+@media(hover:hover){
+  #brands .brand-tile:hover{transform:none;translate:0 -7px;scale:1.025}
+}
+#brands .brand-tile:active{transform:none;scale:.965}
+/* panels in the scrub must not transition transform either */
+.brand-detail,.lens-panel,.budget-panel,.clarity-stage,
+.stage3d-wrap,.q-card,.rx-panel,.coat-panel,.signs-panel,
+.faq-cta,#visit .split>div,footer .wrap>div{
+  transition:box-shadow .3s ease,border-color .3s ease,
+    background-color .3s ease,color .3s ease}
+@media(prefers-reduced-motion:reduce){
+  #brands .brand-tile{transition:none}
+  #brands .brand-tile:hover,#brands .brand-tile:active{
+    translate:none;scale:none}
 }
 </style>
 </body>
