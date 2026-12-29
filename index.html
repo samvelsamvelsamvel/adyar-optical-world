@@ -6232,14 +6232,22 @@ function startViewer() {
       if (on && !rafId) { lastMs = performance.now(); rafId = requestAnimationFrame(animate); }
       if (!on && rafId) { cancelAnimationFrame(rafId); rafId = 0; }
     }
-    var inView = false;
+    var inView = false, stageTop = 0, stageBot = 0;
+    function cacheStage() { var r = stage.getBoundingClientRect();
+      stageTop = r.top + (window.scrollY || 0); stageBot = stageTop + r.height; }
+    window.addEventListener('resize', cacheStage, { passive: true });
+    window.addEventListener('load', cacheStage);
     function syncRunning() {
       /* v20: also trust the stage's own rect, so the loop (and
          cursor-follow) runs whenever the preview is actually
          on screen even if IntersectionObserver misreports in
          an embedded webview. */
-      var r = stage.getBoundingClientRect();
-      var rectInView = r.bottom > 0 && r.top < window.innerHeight;
+      /* v50: cached stage position, arithmetic only - a rect
+         read on every scroll frame forced layout after the
+         scrub writes. IO (inView) stays the primary signal. */
+      if (!stageBot) cacheStage();
+      var sy = window.scrollY || 0;
+      var rectInView = stageBot > sy && stageTop < sy + window.innerHeight;
       setRunning((inView || rectInView) && !document.hidden);
     }
     document.addEventListener('visibilitychange', syncRunning);
@@ -6764,8 +6772,8 @@ function startViewer() {
     document.body.appendChild(glow);
     var gx = -999, gy = -999, tx = -999, ty = -999, glowRaf = 0;
     function glowLoop() {
-      gx += (tx - gx) * 0.14; gy += (ty - gy) * 0.14;
-      glow.style.transform = 'translate(' + (gx - 150) + 'px,' + (gy - 150) + 'px)';
+      gx += (tx - gx) * 0.3; gy += (ty - gy) * 0.3; /* v50 */
+      glow.style.transform = 'translate(' + (gx - 110) + 'px,' + (gy - 110) + 'px)'; /* v50 220px glow */
       if (Math.abs(tx - gx) > 0.4 || Math.abs(ty - gy) > 0.4) {
         glowRaf = requestAnimationFrame(glowLoop);
       } else glowRaf = 0;
@@ -7029,7 +7037,7 @@ function startViewer() {
     document.documentElement.classList.add('has-cursor');
     var mx = -100, my = -100, rx = -100, ry = -100, seen = false, ringRaf = 0;
     function ringLoop() {
-      rx += (mx - rx) * 0.22; ry += (my - ry) * 0.22;
+      rx += (mx - rx) * 0.35; ry += (my - ry) * 0.35; /* v50 */
       ring.style.transform = 'translate(' + rx + 'px,' + ry + 'px) translate(-50%,-50%)';
       if (Math.abs(mx - rx) > 0.3 || Math.abs(my - ry) > 0.3) {
         ringRaf = requestAnimationFrame(ringLoop);
@@ -7844,7 +7852,7 @@ function startViewer() {
     clearTimeout(scrollTimer);
     scrollTimer = setTimeout(function () {
       document.body.classList.remove('is-scrolling');
-    }, 200); /* v39: fewer animation/blur toggle repaints */
+    }, 350); /* v50: fewer is-scrolling style-recalc toggles between trackpad flicks */
   }, { passive: true });
 })();
 </script>
@@ -8564,11 +8572,11 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
      scale/rotateX/translate enter, gentle parallax, exit depth.
      #personalised excluded: sticky 3D preview + snap box untouched. */
   var cine=[];
-  if(!MOBILE) document.querySelectorAll('section:not(#personalised) > .wrap').forEach /* v49: Brands cinematic back */(function(el){ /* v40 */
+  if(false) document.querySelectorAll('section:not(#personalised) > .wrap').forEach /* v50: cine wrap scrub OFF - transforming the whole section wrap recomposited every glass card/shadow inside it on every scroll frame (Mac lag). Items keep strong scrub below, travel raised to compensate. */(function(el){
     cine.push({el:el,cur:0,top:0,h:0,done:false});
   });
   var heads=[];
-  document.querySelectorAll('.sec-head h2').forEach(function(el){
+  if(false) document.querySelectorAll('.sec-head h2').forEach(function(el){ /* v50: duplicate of .sec-head scrub - h2 moved twice per frame */
     /* v49: Brands heading animates too */
     heads.push({el:el,cur:0,top:0,h:0,done:false});
   });
@@ -8586,12 +8594,12 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
     var vh=window.innerHeight||800, y=window.scrollY||0;
     var doc=document.documentElement, max=doc.scrollHeight-vh;
     if(ownBar) bar.style.transform='scaleX('+(max>0?clamp(y/max):0)+')';
-    vel+=( (y-lastY)-vel )*0.18; lastY=y;
-    var unsettled=Math.abs(vel)>0.4;
+    lastY=y; /* v50: vel kept rAF alive after scroll stopped */
+    var unsettled=false;
 
     /* hero exit: copy rises/fades, photo rotates away in 3D */
-    var hp=clamp(y/(vh*0.95)); heroP+=(hp-heroP)*0.26; /* v39 */
-    if(Math.abs(hp-heroP)>0.002) unsettled=true; else heroP=hp;
+    var hp=clamp(y/(vh*0.95)); heroP+=(hp-heroP)*0.55; /* v50 snappier settle */
+    if(Math.abs(hp-heroP)>0.01) unsettled=true; else heroP=hp;
     if(Math.abs(heroP-(frame._hp===undefined?-1:frame._hp))>0.0005){
       frame._hp=heroP;
       if(MOBILE){ /* v40: translate only - rotating/fading the whole hero grid + photo forced a full-screen composite per scroll frame on phones */
@@ -8622,17 +8630,17 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
       var raw=clamp((vh*0.96-top)/(vh*0.80)); /* v49 longer scrub: motion felt through more of the scroll */
       var stag=it.idx*it.step;
       var want=clamp((raw-stag)/Math.max(0.2,1-stag));
-      it.p+=(want-it.p)*(MOBILE?0.45:0.34); /* v39/v40 snappier settle, fewer trailing frames on phone */
-      if(Math.abs(want-it.p)>0.002) unsettled=true; else it.p=want;
-      if(Math.abs(it.p-(it.applied===undefined?-1:it.applied))<0.0008) continue;
+      it.p+=(want-it.p)*(MOBILE?0.7:0.62); /* v50: lerp trailing read as lag on Mac; settle in ~4 frames not ~12 */
+      if(Math.abs(want-it.p)>0.01) unsettled=true; else it.p=want;
+      if(Math.abs(it.p-(it.applied===undefined?-1:it.applied))<0.002) continue;
       it.applied=it.p;
       var e=ease(it.p);
       if(it.p>=0.999){
-        if(!it.done){it.el.style.transform='';it.el.style.opacity='';it.el.classList.remove('sa-live');it.done=true;}
+        if(!it.done){it.el.style.transform='';it.el.style.opacity='';it.el.classList.remove('sa-live');it.live=false;it.done=true;}
       }else{
-        it.done=false; it.el.classList.add('sa-live');
+        it.done=false; if(!it.live){it.el.classList.add('sa-live');it.live=true;} /* v50 no class write per frame */
         if(!it.noFade) it.el.style.opacity=(0.12+0.88*e).toFixed(3); /* v49 deeper fade-in, settles fully opaque */
-        it.el.style.transform='translateY('+((1-e)*(MOBILE?64:96)*it.k).toFixed(1)+'px) translateX('+((1-e)*34*it.dir*it.k).toFixed(1)+'px) scale('+(0.93+0.07*e).toFixed(4)+') rotate('+((1-e)*1.7*it.dir).toFixed(2)+'deg)'; /* v49 strong scrub: big rise + side drift + grow + slight tilt, individual items only, sa-live light shadow keeps it cheap */
+        it.el.style.transform='translateY('+((1-e)*(MOBILE?72:110)*it.k) /* v50 travel up: cine/heads removed, strength kept */.toFixed(1)+'px) translateX('+((1-e)*34*it.dir*it.k).toFixed(1)+'px) scale('+(0.93+0.07*e).toFixed(4)+') rotate('+((1-e)*1.7*it.dir).toFixed(2)+'deg)'; /* v49 strong scrub: big rise + side drift + grow + slight tilt, individual items only, sa-live light shadow keeps it cheap */
       }
     }
 
@@ -8641,15 +8649,15 @@ section>.wrap,.hero-grid{position:relative;z-index:1}
       if(cTop>vh+160||cTop+d.h<-160) continue;
       /* -1 (below) .. 1 (above) as it crosses the viewport */
       var prog=clamp(((vh-(cTop+d.h/2))/(vh+d.h))*2-1,-1,1);
-      d.cur+=(prog-d.cur)*0.3; /* v39 */
-      if(Math.abs(prog-d.cur)>0.003) unsettled=true; else d.cur=prog;
+      d.cur+=(prog-d.cur)*0.6; /* v50 */
+      if(Math.abs(prog-d.cur)>0.01) unsettled=true; else d.cur=prog;
       if(!d.ghost&&(Math.abs(d.tx-d.ctx)>0.05||Math.abs(d.ty-d.cty)>0.05)) unsettled=true;
       if(Math.abs(d.cur-(d.applied===undefined?-9:d.applied))<0.001&&Math.abs(d.tx-d.ctx)<0.06&&Math.abs(d.ty-d.cty)<0.06) continue;
       d.applied=d.cur;
       if(d.ghost){
         d.el.style.transform='scale('+(0.92+0.16*((d.cur+1)/2)).toFixed(4)+')';
       }else{
-        d.ctx+=(d.tx-d.ctx)*0.18; d.cty+=(d.ty-d.cty)*0.18;
+        d.ctx+=(d.tx-d.ctx)*0.35; d.cty+=(d.ty-d.cty)*0.35;
         d.el.style.transform='translateY('+(d.cur*d.amt).toFixed(1)+'px) rotate('+(d.cur*d.rot+d.ctx*0.4).toFixed(2)+'deg)'; /* v49: stronger parallax, still translate+rotate only */
       }
     }
@@ -9356,6 +9364,29 @@ body.is-scrolling .brand-wall.in.done .brand-tile.just-picked{
   #brands .brand-tile:hover,#brands .brand-tile:active{
     translate:none;scale:none}
 }
+</style>
+<!-- v50-smooth-mac: Sam - web feels so laggy (Mac, after v49
+     strong scroll). Root costs cut, strength kept:
+     - whole-section cine wrap scrub + duplicate h2 scrub OFF
+       in the v35 engine (nested transforms recomposited every
+       glass card/shadow in the section per scroll frame);
+       item travel raised 96->110px so motion stays strong.
+     - scrub/hero/depth lerp settles in ~4 frames, not ~12:
+       trailing motion read as lag and kept rAF writing.
+     - nav backdrop blur OFF permanently (near-solid gradient
+       already); toggling blur at scroll start/stop repainted
+       the fixed nav over moving content twice per gesture.
+     - cursor glow smaller; shop caption blur -> solid;
+       spatial frames get their own compositor layer. -->
+<style>
+nav{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  background:linear-gradient(180deg,rgba(22,15,46,.95),rgba(13,9,30,.93))!important}
+body.is-scrolling nav{background:linear-gradient(180deg,rgba(22,15,46,.95),rgba(13,9,30,.93))!important}
+.shop-show-photo figcaption{-webkit-backdrop-filter:none;backdrop-filter:none;
+  background:rgba(11,11,20,.74)}
+.cursor-glow{width:220px;height:220px;opacity:.08}
+.spatial-frame{will-change:transform}
+.cine-live{will-change:auto}
 </style>
 </body>
 </html>
